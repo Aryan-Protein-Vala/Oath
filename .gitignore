@@ -42,3 +42,12 @@ supabase/.temp/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.DS_Store
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+gemini_finds.md
+gpt_advice.md
+details.md
+list.md
