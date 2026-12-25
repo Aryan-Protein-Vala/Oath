@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    // Vercel Cron must be configured with a secret. A signed-in administrator
+    // The Supabase scheduler authenticates with the production secret. A signed-in administrator
     // may also trigger a manual sweep from the protected admin dashboard.
     const authHeader = request.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;

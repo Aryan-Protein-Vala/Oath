@@ -98,3 +98,21 @@ When you stake funds on Oath, they are locked in escrow.
 
 ---
 *Created with sheer willpower. No excuses.*
+
+### Production sweep
+
+Supabase Cron calls the production sweep every five minutes at UTC minutes 00, 05, 10 and so on. The Next.js route still handles proof review, deadlines and payment reconciliation. Only install the job on the production database. Preview builds must never schedule it.
+
+1. Set a random 32-byte hex value as the sensitive production environment variable `CRON_SECRET` on Vercel and store the same value in Supabase Vault as `oath_sweep_token`. Keep the value out of source control and the cron command.
+2. Deploy the route and database migrations. Confirm the canonical HTTPS domain in `supabase/ops/schedule-sweep.sql` serves the route directly without a redirect.
+3. Run that file with database owner privileges. It enables pg_cron and pg_net, restricts access to request headers and registers one named job. Reapply after a pg_net upgrade to recheck privileges.
+4. Check recent HTTP results with the query below. A cron success means the request was queued. Expect HTTP 200 and a successful response. A 401 indicates a secret mismatch. A 503 needs investigation of the settlement or payment jobs.
+
+```sql
+select r.submitted_at, h.status_code, h.timed_out, h.error_msg, h.content
+from oath_scheduler.requests r
+left join net._http_response h on h.id = r.request_id
+order by r.submitted_at desc limit 6;
+```
+
+pg_net retains responses for a limited time. Request IDs expire after seven days. To stop the job, run `select cron.unschedule('oath-sweep');`. A paused database cannot run scheduled jobs.
