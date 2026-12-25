@@ -2,57 +2,65 @@
 // OATH — Utility Functions
 // ============================================================
 
-const EXCHANGE_RATE_USD_TO_INR = 90;
-
-export function convertToLocal(usdAmount: number, region: "global" | "in" = "global"): number {
-  return region === "in" ? usdAmount * EXCHANGE_RATE_USD_TO_INR : usdAmount;
+const configuredRate = Number(process.env.NEXT_PUBLIC_INR_PER_USD ?? 90);
+const rateUnits = Math.round(configuredRate * 100000);
+if (
+  !Number.isFinite(configuredRate) ||
+  configuredRate < 1 ||
+  configuredRate > 1000 ||
+  rateUnits / 100000 !== configuredRate
+) {
+  throw new Error("Invalid INR_PER_USD rate");
 }
 
-export function convertToUSD(localAmount: number, region: "global" | "in" = "global"): number {
-  const usd = region === "in" ? localAmount / EXCHANGE_RATE_USD_TO_INR : localAmount;
-  return Math.round(usd * 100) / 100;
+type Region = "global" | "in";
+const cents = (amount: number) => Math.round(amount * 100);
+
+export function parseMoney(input: string): number {
+  return /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(input) &&
+    Number.isSafeInteger(cents(Number(input)))
+    ? Number(input)
+    : 0;
 }
 
-/**
- * Format a number as currency (USD or INR)
- */
-export function formatCurrency(amount: number, region: "global" | "in" = "global"): string {
-  const localAmount = convertToLocal(amount, region);
-  if (region === "in") {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(localAmount);
-  }
-  return new Intl.NumberFormat("en-US", {
+// The ledger stores USD cents. Convert once, then round to the nearest paisa.
+export function convertToLocal(
+  usdAmount: number,
+  region: Region = "global",
+): number {
+  const minor = cents(usdAmount);
+  return region === "in"
+    ? Math.round((minor * rateUnits) / 100000) / 100
+    : minor / 100;
+}
+
+export function convertToUSD(
+  localAmount: number,
+  region: Region = "global",
+): number {
+  const minor = cents(localAmount);
+  return region === "in"
+    ? Math.round((minor * 100000) / rateUnits) / 100
+    : minor / 100;
+}
+
+const formats = {
+  in: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }),
+  global: new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(localAmount);
-}
+  }),
+};
 
-/**
- * Format currency with cents
- */
-export function formatCurrencyPrecise(amount: number, region: "global" | "in" = "global"): string {
-  const localAmount = convertToLocal(amount, region);
-  if (region === "in") {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(localAmount);
-  }
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(localAmount);
+export function formatCurrency(
+  amount: number,
+  region: Region = "global",
+): string {
+  return formats[region].format(convertToLocal(amount, region));
+}
+export const formatCurrencyPrecise = formatCurrency;
+export function stakeWithFee(stake: number) {
+  return (cents(stake) + cents(calculateHouseCut(stake))) / 100;
 }
 
 /**
@@ -69,13 +77,29 @@ export function getTimeRemaining(deadline: string): {
 } {
   const deadlineTime = new Date(deadline).getTime();
   if (isNaN(deadlineTime)) {
-    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true, isUrgent: false };
+    return {
+      total: 0,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      isExpired: true,
+      isUrgent: false,
+    };
   }
   const total = deadlineTime - Date.now();
   const isExpired = total <= 0;
 
   if (isExpired) {
-    return { total: 0, days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true, isUrgent: true };
+    return {
+      total: 0,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      isExpired: true,
+      isUrgent: true,
+    };
   }
 
   return {
@@ -93,8 +117,9 @@ export function getTimeRemaining(deadline: string): {
  * Format time remaining as a string
  */
 export function formatTimeRemaining(deadline: string): string {
-  const { days, hours, minutes, seconds, isExpired } = getTimeRemaining(deadline);
-  
+  const { days, hours, minutes, seconds, isExpired } =
+    getTimeRemaining(deadline);
+
   if (isExpired) return "EXPIRED";
   if (days > 0) return `${days}d ${hours}h ${minutes}m`;
   if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
@@ -131,15 +156,21 @@ export function generateId(): string {
 /**
  * Calculate house cut
  */
-export function calculateHouseCut(amount: number, percent: number = 10): number {
-  return Math.round((amount * percent) / 100 * 100) / 100;
+export function calculateHouseCut(
+  amount: number,
+  percent: number = 10,
+): number {
+  return Math.round((cents(amount) * percent) / 100) / 100;
 }
 
 /**
  * Calculate net payout after house cut
  */
-export function calculateNetPayout(amount: number, percent: number = 10): number {
-  return amount - calculateHouseCut(amount, percent);
+export function calculateNetPayout(
+  amount: number,
+  percent: number = 10,
+): number {
+  return (cents(amount) - cents(calculateHouseCut(amount, percent))) / 100;
 }
 
 /**

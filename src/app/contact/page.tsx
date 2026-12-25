@@ -145,22 +145,22 @@ export default function ContactPage() {
   const subjectLine = `[OATH BETA] ${selectedTopic?.label || "Message"} from ${username || "Anonymous"}`;
 
   return (
-    <div className="min-h-[100dvh] w-full bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 flex flex-col font-sans transition-colors duration-200">
+    <div className="support min-h-[100dvh] w-full bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 flex flex-col font-sans transition-colors duration-200">
       {/* Top Bar with Generous Spacing */}
       <header className="w-full max-w-2xl mx-auto px-6 pt-8 pb-4 flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-mono font-bold text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-100 uppercase tracking-wider transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-bold text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors"
         >
           <ArrowLeft className="w-4 h-4 text-red-600" />
-          <span>Back to Dashboard</span>
+          <span>Back to Oath</span>
         </Link>
 
         {mounted && (
           <button
             type="button"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            className="p-2 border-2 border-zinc-950 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+            className="p-2 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
             aria-label="Toggle theme"
           >
             {resolvedTheme === "dark" ? (
@@ -176,23 +176,23 @@ export default function ContactPage() {
       <main className="flex-1 w-full max-w-2xl mx-auto px-6 pb-20 pt-4 flex flex-col justify-center">
         {/* Simple Headline and Joke with pretty SVG icon */}
         <div className="mb-10 text-left">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 text-[10px] font-mono font-black uppercase tracking-widest text-red-600 dark:text-red-400 border border-red-500/30 bg-red-50 dark:bg-red-950/20 mb-4">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 text-xs font-extrabold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/20 mb-4">
             <Terminal className="w-3.5 h-3.5" />
-            <span>BETA HQ // DIRECT LINE</span>
+            <span>OATH support</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight uppercase leading-tight text-zinc-950 dark:text-zinc-50 mb-3">
-            TALK TO THE DEVS.
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-zinc-950 dark:text-zinc-50 mb-3">
+            Talk to the devs.
           </h1>
-          <p className="text-sm font-mono text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-lg">
-            Found a bug? Broke the app? Or just want to tell us our UX hurt your feelings?
-            Spill it here. We read every single ticket.
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-lg">
+            Found a bug? Give it a name and tell us where it lives.
+
           </p>
         </div>
 
         {/* Clean, Sexy Form with Ample Whitespace */}
-        <div className="border-4 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-[#0c0c11] p-6 sm:p-10 shadow-[8px_8px_0px_0px_rgba(9,9,11,1)] dark:shadow-none">
+        <div className="bg-white dark:bg-[#0c0c11] p-6 sm:p-10">
           {error && (
-            <div className="mb-6 p-3.5 border-2 border-red-600 bg-red-500/10 text-red-600 dark:text-red-400 font-mono text-xs font-bold flex items-center gap-2">
+            <div className="mb-6 p-3.5 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -225,7 +225,7 @@ export default function ContactPage() {
               <div>
                 <label
                   htmlFor="contact-username"
-                  className="flex items-center gap-1.5 text-[11px] font-mono font-black uppercase text-zinc-800 dark:text-zinc-200 tracking-wider mb-2"
+                  className="flex items-center gap-1.5 text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-2"
                 >
                   <User className="w-3.5 h-3.5 text-zinc-500" />
                   <span>Your Handle / Name</span>
@@ -238,14 +238,14 @@ export default function ContactPage() {
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="@iron_will"
                   required
-                  className="w-full px-4 py-3 font-mono font-bold text-sm border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:border-red-600 dark:focus:border-red-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                  className="w-full px-4 py-3 font-bold text-sm bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="contact-email"
-                  className="flex items-center gap-1.5 text-[11px] font-mono font-black uppercase text-zinc-800 dark:text-zinc-200 tracking-wider mb-2"
+                  className="flex items-center gap-1.5 text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-2"
                 >
                   <Mail className="w-3.5 h-3.5 text-zinc-500" />
                   <span>Your Email</span>
@@ -258,14 +258,14 @@ export default function ContactPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@domain.com"
                   required
-                  className="w-full px-4 py-3 font-mono font-bold text-sm border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:border-red-600 dark:focus:border-red-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                  className="w-full px-4 py-3 font-bold text-sm bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Category Selector with Pretty SVG Icons */}
             <div>
-              <span className="block text-[11px] font-mono font-black uppercase text-zinc-800 dark:text-zinc-200 tracking-wider mb-2.5">
+              <span className="block text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-2.5">
                 What do you want to tell us?
               </span>
 
@@ -279,10 +279,10 @@ export default function ContactPage() {
                       key={t.value}
                       type="button"
                       onClick={() => setTopic(t.value)}
-                      className={`flex items-center gap-2.5 px-3 py-2.5 border-2 text-left font-mono text-xs font-bold transition-all cursor-pointer ${
+                      className={`flex items-center gap-2.5 px-3 py-2.5 text-left text-xs font-bold transition-all cursor-pointer ${
                         isSelected
-                          ? "border-red-600 bg-red-500/10 text-red-600 dark:text-red-400 shadow-[2px_2px_0px_0px_rgba(220,38,38,1)] dark:shadow-none"
-                          : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40 text-zinc-700 dark:text-zinc-300 hover:border-zinc-950 dark:hover:border-zinc-600"
+                        ? " bg-red-500/10 text-red-600 dark:text-red-400 "
+                        : " bg-zinc-50 dark:bg-zinc-900/40 text-zinc-700 dark:text-zinc-300 "
                       }`}
                     >
                       <Icon className={`w-4 h-4 shrink-0 ${isSelected ? "text-red-600 dark:text-red-400" : t.iconColor}`} />
@@ -297,7 +297,7 @@ export default function ContactPage() {
             <div>
               <label
                 htmlFor="contact-message"
-                className="block text-[11px] font-mono font-black uppercase text-zinc-800 dark:text-zinc-200 tracking-wider mb-2"
+                className="block text-xs font-extrabold text-zinc-800 dark:text-zinc-200 mb-2"
               >
                 Message
               </label>
@@ -309,7 +309,7 @@ export default function ContactPage() {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="What happened? What were you doing? Be as blunt or funny as you want..."
                 required
-                className="w-full px-4 py-3 font-mono font-medium text-sm border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:border-red-600 dark:focus:border-red-500 focus:outline-none shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none resize-y leading-relaxed"
+                className="w-full px-4 py-3 font-medium text-sm bg-zinc-50 dark:bg-zinc-900 text-zinc-950 dark:text-zinc-50 focus:outline-none resize-y leading-relaxed"
               />
             </div>
 
@@ -329,13 +329,13 @@ export default function ContactPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-950 dark:hover:border-zinc-400 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 text-xs font-mono font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 border-dashed text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 text-xs font-bold transition-colors cursor-pointer"
                 >
                   <Paperclip className="w-3.5 h-3.5 text-zinc-500" />
                   <span>Attach screenshot or log (optional)</span>
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-xs font-mono font-bold">
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-100 dark:bg-zinc-900 text-xs font-bold">
                   <FileText className="w-4 h-4 text-red-600" />
                   <span className="truncate max-w-[200px] sm:max-w-xs">{file.name}</span>
                   <button
@@ -355,7 +355,7 @@ export default function ContactPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 px-6 bg-red-600 hover:bg-red-700 text-white font-black text-xs sm:text-sm uppercase tracking-widest transition-all border-2 sm:border-4 border-zinc-950 dark:border-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-4 px-6 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm transition-all active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <>

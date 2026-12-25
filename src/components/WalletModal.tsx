@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { depositFunds, withdrawFunds, isMockMode } from "@/lib/data-hooks";
 import { createClient } from "@/lib/supabase/client";
-import { formatCurrency, formatCurrencyPrecise, formatRelativeTime, convertToUSD, convertToLocal } from "@/lib/utils";
+import { parseMoney, formatCurrencyPrecise, formatRelativeTime, convertToUSD, convertToLocal } from "@/lib/utils";
 import type { Wallet, Transaction } from "@/lib/types";
 import { showToast } from "./Toast";
 import { confirmAction } from "./ConfirmationModal";
@@ -70,14 +70,14 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
 
   const QUICK_AMOUNTS = region === "in" ? [500, 1000, 2500, 5000, 10000, 25000] : [25, 50, 100, 250, 500, 1000];
 
-  const amountNum = parseFloat(amount) || 0;
+  const amountNum = parseMoney(amount);
   const amountUsd = convertToUSD(amountNum, region);
   const maxDepositLocal = region === "in" ? 500000 : 50000;
-  const canWithdraw = amountNum > 0 && amountUsd <= wallet.balance;
-  const canDeposit = amountNum > 0 && amountNum <= maxDepositLocal;
+  const canWithdraw = amountUsd > 0 && amountUsd <= wallet.balance;
+  const canDeposit = amountUsd > 0 && amountNum <= maxDepositLocal;
 
   const handleAction = async () => {
-    if (amountNum <= 0) return;
+    if (tab === "deposit" ? !canDeposit : !canWithdraw) return;
     setLoading(true);
 
     if (tab === "deposit") {
@@ -381,47 +381,48 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
       aria-labelledby="wallet-modal-title"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
     >
-      <div className="w-full max-w-md max-h-[90dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(9,9,11,1)] dark:shadow-none pb-[env(safe-area-inset-bottom)] sm:pb-0">
+      <div className="w-full max-w-md max-h-[90dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#0a0a0f] fade-in pb-[env(safe-area-inset-bottom)] sm:pb-0">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-zinc-950 dark:border-zinc-800">
-          <h3 id="wallet-modal-title" className="text-sm font-black text-zinc-950 dark:text-zinc-100 tracking-tight uppercase">OATH WALLET</h3>
+        <div className="flex items-center justify-between px-5 py-4">
+          <h3 id="wallet-modal-title" className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100 tracking-tight">Wallet</h3>
           <button onClick={onClose} aria-label="Close wallet" className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Balance Strip */}
-        <div className="grid grid-cols-2 border-b-2 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-transparent">
-          <div className="px-5 py-4 border-r-2 border-zinc-200 dark:border-zinc-800">
-            <p className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest font-bold mb-1">Available</p>
-            <p className="text-2xl font-black stake-number text-zinc-950 dark:text-zinc-100">
+        <p className="px-5 pb-3 text-sm font-semibold">{region==="in"?"India · INR. Every rupee here had plans for chai.":"Global · USD. These dollars had dreams. Mostly pizza."}</p>
+        <div className="wallet-totals grid grid-cols-2">
+          <div className="px-5 py-4">
+            <p className="text-xs text-zinc-500 font-bold mb-1">Available</p>
+            <p className="text-2xl font-extrabold stake-number text-zinc-950 dark:text-zinc-100">
               {formatCurrencyPrecise(wallet.balance, region)}
             </p>
           </div>
           <div className="px-5 py-4">
-            <p className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest font-bold mb-1">Locked in Escrow</p>
-            <p className="text-2xl font-black stake-number text-zinc-500">
+            <p className="text-xs text-zinc-500 font-bold mb-1">Locked in Escrow</p>
+            <p className="text-2xl font-extrabold stake-number text-zinc-500">
               {formatCurrencyPrecise(wallet.escrow_locked, region)}
             </p>
           </div>
         </div>
 
-        <p className="px-5 py-2.5 text-[10px] font-mono text-zinc-700 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
-          Deposits are processed securely via PayPal or Razorpay. Withdrawals are processed manually within 24 hours.
+        <p className="px-5 py-2.5 text-xs text-zinc-700 dark:text-zinc-400">
+          {isMockMode() ? "Demo money. Even the Reaper can’t cash this out." : `Deposits via ${region==="in"?"Razorpay":"PayPal"}. Withdrawals are reviewed manually within 24 hours.`}
         </p>
 
         {/* Tab Row */}
-        <div className="flex border-b-2 border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-transparent">
+        <div className="wallet-tabs flex">
           {(["overview", "deposit", "withdraw"] as ModalTab[]).map((t) => (
             <button
               key={t}
+              aria-pressed={tab === t}
               onClick={() => { setTab(t); setAmount(""); setPaypalEmail(""); setDone(false); }}
-              className={`flex-1 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all ${
+              className={`capitalize min-h-11 flex-1 py-2.5 text-sm font-bold transition-all ${
                 tab === t
-                  ? t === "withdraw"
-                    ? "bg-red-600 text-white"
-                    : "bg-zinc-950 text-white dark:bg-zinc-800 dark:text-zinc-100"
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200"
+                ? t === "withdraw"
+                ? "bg-red-600 text-white"
+                : "bg-zinc-950 text-white dark:bg-zinc-800 dark:text-zinc-100"
+                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200"
               }`}
             >
               {t}
@@ -438,8 +439,8 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                 <TxRow key={tx.id} tx={tx} region={region} />
               ))}
               {transactions.length === 0 && (
-                <p className="text-center text-zinc-500 text-xs font-mono py-8">
-                  No transactions yet
+                <p className="text-center text-zinc-500 text-xs py-8">
+                  No transactions. Suspiciously peaceful.
                 </p>
               )}
             </div>
@@ -459,33 +460,35 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                 <>
 
                   {/* Amount input */}
-                  <div className="border-2 border-zinc-950 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-950/50">
+                  <div className="p-4 bg-zinc-50 dark:bg-zinc-950/50">
                     <div className="flex items-center gap-2">
-                      <span className="text-2xl font-black text-zinc-500">{region === "in" ? "₹" : "$"}</span>
+                      <span className="text-2xl font-extrabold text-zinc-500">{region === "in" ? "₹" : "$"}</span>
                       <input
                         type="number"
                         inputMode="decimal"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="0"
-                        min="1"
-                        className="flex-1 text-3xl font-black text-zinc-950 dark:text-zinc-100 bg-transparent stake-number focus:outline-none"
+                        min="0.01" step="0.01"
+                        className="flex-1 min-w-0 text-3xl font-extrabold text-zinc-950 dark:text-zinc-100 bg-transparent stake-number focus:outline-none"
                         style={{ outline: "none", border: "none" }}
                         autoFocus
                       />
                     </div>
+                    {amount && amountUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals worth at least one US cent.</p>}
+                    {amountUsd > 0 && convertToLocal(amountUsd, region) !== amountNum && <p className="text-xs mt-2">USD ledger · {formatCurrencyPrecise(amountUsd)} {tab === "deposit" ? "credited" : "debited"} ({formatRegionCurrency(amountUsd)} after conversion).</p>}
                     {tab === "withdraw" && amountUsd > wallet.balance && (
                       <div className="flex items-center gap-1.5 mt-2 text-red-500 font-bold">
                         <AlertCircle className="w-3.5 h-3.5" />
-                        <span className="text-[10px] font-mono">Exceeds available balance</span>
+                        <span className="text-xs">Exceeds available balance</span>
                       </div>
                     )}
                   </div>
 
                   {/* Payout Destination for withdrawal */}
                   {tab === "withdraw" && (
-                    <div className="border-2 border-zinc-950 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-950/50">
-                      <label className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-[0.2em] mb-2 block">
+                    <div className="p-4 bg-zinc-50 dark:bg-zinc-950/50">
+                      <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-2 block">
                         {region === "in" ? "UPI ID (Instant Bank Settlement)" : "PayPal Account Email"}
                       </label>
                       <input
@@ -493,7 +496,7 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                         value={paypalEmail}
                         onChange={(e) => setPaypalEmail(e.target.value)}
                         placeholder={region === "in" ? "name@okhdfcbank or 9876543210@paytm" : "yourname@domain.com"}
-                        className="w-full text-base sm:text-sm font-bold text-zinc-950 dark:text-zinc-100 bg-transparent border-b-2 border-zinc-300 dark:border-zinc-700 focus:border-zinc-950 dark:focus:border-zinc-500 p-2 focus:outline-none transition-colors"
+                        className="w-full text-base sm:text-sm font-bold text-zinc-950 dark:text-zinc-100 bg-transparent p-2 focus:outline-none transition-colors"
                       />
                     </div>
                   )}
@@ -504,10 +507,10 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                       <button
                         key={a}
                         onClick={() => setAmount(a.toString())}
-                        className={`py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs sm:text-[10px] font-mono font-bold border transition-colors ${
+                        className={`py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-bold transition-colors ${
                           amountNum === a
-                            ? "border-zinc-950 bg-zinc-950 text-white dark:border-zinc-500 dark:text-zinc-200 dark:bg-zinc-800"
-                            : "border-zinc-300 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-600 hover:text-zinc-900"
+                          ? " bg-zinc-950 text-white dark:text-zinc-200 dark:bg-zinc-800"
+                          : " text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
                         }`}
                       >
                         {region === "in" ? `₹${a}` : `$${a}`}
@@ -517,8 +520,8 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
 
                   {tab === "withdraw" && (
                     <button
-                      onClick={() => setAmount(region === "in" ? Math.floor(convertToLocal(wallet.balance, region)).toString() : wallet.balance.toFixed(2))}
-                      className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200 transition-colors"
+                      onClick={() => setAmount(convertToLocal(wallet.balance, region).toFixed(2))}
+                      className="text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200 transition-colors"
                     >
                       Withdraw all ({formatCurrencyPrecise(wallet.balance, region)})
                     </button>
@@ -528,12 +531,12 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                   <button
                     onClick={handleAction}
                     disabled={(tab === "deposit" ? !canDeposit : !canWithdraw) || loading}
-                    className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-black uppercase tracking-tight transition-all border-2 ${
+                    className={`w-full flex items-center justify-center gap-2 py-3 text-sm font-extrabold tracking-tight transition-all ${
                       (tab === "deposit" ? !canDeposit : !canWithdraw) || loading
-                        ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 border-transparent cursor-not-allowed"
-                        : tab === "withdraw"
-                        ? "bg-red-600 text-white border-red-600 hover:bg-red-700 shadow-[2px_2px_0px_0px_rgba(220,38,38,1)] dark:shadow-none"
-                        : "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 border-zinc-950 dark:border-transparent hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                      ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed"
+                      : tab === "withdraw"
+                      ? "bg-red-600 text-white hover:bg-red-700 "
+                      : "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 "
                     }`}
                   >
                     {loading ? (
@@ -546,11 +549,11 @@ export default function WalletModal({ wallet, transactions = [], onClose, onRefr
                     {loading
                       ? "Processing..."
                       : tab === "deposit"
-                      ? `Deposit ${amountNum > 0 ? (region === "global" ? `$${amountNum.toFixed(2)}` : `₹${amountNum}`) : ""} via ${region === "global" ? "PayPal" : "Razorpay"}`
+                      ? `Deposit ${amountNum > 0 ? (region === "global" ? `$${amountNum.toFixed(2)}` : `₹${amountNum.toFixed(2)}`) : ""} via ${region === "global" ? "PayPal" : "Razorpay"}`
                       : `Withdraw ${amountNum > 0 ? formatRegionCurrency(amountUsd) : ""}`}
                   </button>
 
-                  <p className="text-[10px] font-mono text-zinc-500 text-center mt-2">
+                  <p className="text-xs text-zinc-500 text-center mt-2">
                     {tab === "deposit"
                       ? region === "global"
                         ? "Global deposits processed securely via PayPal Live Checkout."
@@ -573,20 +576,20 @@ function TxRow({ tx, region }: { tx: Transaction; region: Region }) {
   const isDebit = ["withdrawal", "penalty", "house_cut"].includes(tx.type);
 
   return (
-    <div className="flex items-center justify-between py-3 border-b border-zinc-200 dark:border-zinc-800/30 gap-2">
+    <div className="flex items-center justify-between py-3 gap-2">
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div className="w-6 h-6 flex items-center justify-center shrink-0">
           {TX_ICON[tx.type] ?? <DollarSign className="w-3 h-3 text-zinc-500" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] text-zinc-900 dark:text-zinc-300 font-bold leading-tight truncate">{tx.description}</p>
-          <p className="text-[9px] font-mono text-zinc-500 mt-0.5">{formatRelativeTime(tx.created_at)}</p>
+          <p className="text-xs text-zinc-900 dark:text-zinc-300 font-bold leading-tight truncate">{tx.description}</p>
+          <p className="text-xs text-zinc-500 mt-0.5">{formatRelativeTime(tx.created_at)}</p>
         </div>
       </div>
-      <span className={`text-xs sm:text-sm font-black stake-number shrink-0 ${
-        isCredit ? "text-zinc-900 dark:text-zinc-200" : isLock ? "text-zinc-500 dark:text-zinc-400 font-mono" : isDebit ? "text-red-600" : "text-zinc-500"
-      }`}>
-        {isCredit ? "+" : isDebit ? "-" : ""}{formatCurrency(tx.amount, region)}
+      <span className={`text-xs sm:text-sm font-extrabold stake-number shrink-0 ${
+ isCredit ? "text-zinc-900 dark:text-zinc-200" : isLock ? "text-zinc-500 dark:text-zinc-400 " : isDebit ? "text-red-600" : "text-zinc-500"
+ }`}>
+        {isCredit ? "+" : isDebit ? "-" : ""}{formatCurrencyPrecise(tx.amount, region)}
       </span>
     </div>
   );

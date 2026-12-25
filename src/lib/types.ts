@@ -5,7 +5,7 @@
 export type OathType = "solo" | "duo" | "squad" | "lobby";
 export type OathStatus = "pending" | "active" | "completed" | "failed" | "disputed" | "cancelled";
 export type VerificationMethod = "nominee" | "peer" | "quorum" | "app_blocking";
-export type ConsequenceType = "fiat" | "social_ransom" | "app_blocking" | "combined" | "anti_charity" | "public_shame" | "shared_oath" | "physical_debt" | "mutual_destruction" | "deadweight_tag" | "squad_lockdown";
+export type ConsequenceType = "rematch" | "squad_duty" | "fiat" | "social_ransom" | "app_blocking" | "combined" | "anti_charity" | "public_shame" | "shared_oath" | "physical_debt" | "mutual_destruction" | "deadweight_tag" | "squad_lockdown";
 export type ProofStatus = "pending_review" | "verified" | "rejected" | "disputed" | "needs_more_proof";
 export type ProofType = "photo" | "video" | "screenshot" | "link" | "text";
 export type TransactionType = "deposit" | "withdrawal" | "escrow_lock" | "escrow_release" | "penalty" | "reward" | "house_cut";

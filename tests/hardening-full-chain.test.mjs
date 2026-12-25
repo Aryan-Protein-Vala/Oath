@@ -1017,3 +1017,39 @@ test("Reversal events deduplicate and prevent pending credit", async () => {
     ),
   );
 });
+
+test("Private group consequences are mode-specific and never charge a stake", async () => {
+  await db.exec("update profiles set penalty_box_until=null, is_blocked=false");
+  const duo = (consequence, stake=0) => scalar(ids.alice,
+    "create_oath_with_stake('Repeat 5K', now()+interval '1 day','duo','peer',$1,$2,p_opponent_id:=$3)",
+    [consequence,stake,ids.bob]);
+  const squad = (size, consequence="squad_duty") => scalar(ids.alice,
+    "create_oath_with_stake('Lift',now()+interval '1 day','squad','quorum',$1,0,3,$2,p_opponent_ids:=array[$3,$4]::uuid[])",
+    [consequence,size,ids.bob,ids.charlie]);
+  await assert.rejects(duo("squad_duty"),/Invalid consequence/);
+  await assert.rejects(duo("rematch",10),/Invalid consequence/);
+  await assert.rejects(squad(3,"rematch"),/Invalid consequence/);
+  for(const size of [2,4,101]) await assert.rejects(squad(size),/Squad size/);
+  const before=await balance(ids.alice);
+  const id=await duo("rematch");
+  await scalar(ids.bob,"accept_duo_challenge($1)",[id]);
+  await scalar(ids.alice,"forfeit_oath($1)",[id]);
+  assert.equal(await scalar(null,"count(*)::int from notifications where oath_id=$1 and title='Rematch due'",[id]),2);
+  const team=await squad(3);
+  for(const user of [ids.bob,ids.charlie]) await scalar(user,"join_squad($1,0)",[team]);
+  await scalar(ids.alice,"forfeit_oath($1)",[team]);
+  assert.equal(await scalar(null,"count(*)::int from notifications where oath_id=$1 and title='Squad duty'",[team]),3);
+  assert.equal(await balance(ids.alice),before);
+  assert.equal(await scalar(null,"count(*)::int from wall_entries where oath_id in ($1,$2)",[id,team]),0);
+});
+
+test("Seven, ten and one hundred players include the organizer and reserve one seat each", async()=>{
+ const members=(await db.query(`insert into auth.users(id,email,raw_user_meta_data)
+ select gen_random_uuid(),'seat'||i||'@test.com',jsonb_build_object('username','seat_'||i)
+ from generate_series(1,99) i returning id`)).rows.map(r=>r.id)
+ for(const size of [7,10,100]){
+ const id=await scalar(ids.bob,"create_oath_with_stake('Group run',now()+interval '1 day','squad','quorum','squad_duty',0,$1,$1,p_opponent_ids:=$2::uuid[])",[size,'{'+members.slice(0,size-1).join(',')+'}'])
+ assert.equal(await scalar(null,"count(*)::int from group_members where oath_id=$1",[id]),size)
+ assert.equal(await scalar(null,"min_players=max_players and max_players=$2 from oaths where id=$1",[id,size]),true)
+ }
+})

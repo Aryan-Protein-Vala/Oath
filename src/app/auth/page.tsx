@@ -2,7 +2,8 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, AlertCircle, Loader2, ArrowLeft, ShieldCheck, CheckCircle } from "lucide-react";
+import { Brand, Reaper } from "@/components/ui/brand";
+import { Eye, EyeOff, AlertCircle, Loader2, CheckCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/components/Toast";
@@ -13,7 +14,10 @@ export default function AuthPage() {
     <Suspense
       fallback={
         <div className="min-h-[100dvh] w-full flex items-center justify-center bg-zinc-50 dark:bg-[#09090b]">
-          <Loader2 className="w-8 h-8 animate-spin text-zinc-950 dark:text-zinc-50" />
+          <div className="text-center">
+            <Link href="/"><Brand /></Link>
+            <noscript><p>Enable JavaScript to sign in.</p></noscript>
+          </div>
         </div>
       }
     >
@@ -35,7 +39,10 @@ function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect") || "/";
-  const redirectUrl = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/";
+  const redirectUrl =
+    rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : "/";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +58,9 @@ function AuthForm() {
         return;
       }
       if (!/^[a-z0-9_]+$/.test(cleanUsername)) {
-        setError("Username can only contain letters, numbers, and underscores.");
+        setError(
+          "Username can only contain letters, numbers, and underscores.",
+        );
         setLoading(false);
         return;
       }
@@ -61,9 +70,13 @@ function AuthForm() {
         return;
       }
 
-      const { available, error: availErr } = await checkUsernameAvailable(cleanUsername);
+      const { available, error: availErr } =
+        await checkUsernameAvailable(cleanUsername);
       if (!available) {
-        setError(availErr || `Username "@${cleanUsername}" is already taken. Please choose another.`);
+        setError(
+          availErr ||
+            `Username "@${cleanUsername}" is already taken. Please choose another.`,
+        );
         setLoading(false);
         return;
       }
@@ -71,7 +84,7 @@ function AuthForm() {
       const { error: err, confirmationRequired } = await signUp(
         email.trim(),
         password,
-        cleanUsername
+        cleanUsername,
       );
 
       if (err) {
@@ -79,7 +92,7 @@ function AuthForm() {
         showToast(err, "error");
       } else if (confirmationRequired) {
         setInfoMessage(
-          "Account created. We sent a verification email to your address. Please verify to continue."
+          "Account created. We sent a verification email to your address. Please verify to continue.",
         );
         showToast("Account created. Check your email to verify.", "success");
         setMode("signin");
@@ -93,7 +106,6 @@ function AuthForm() {
         setError(err);
         showToast(err, "error");
       } else {
-        showToast("Welcome back.", "success");
         router.push(redirectUrl);
       }
     }
@@ -112,34 +124,29 @@ function AuthForm() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden flex flex-col items-center bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 px-4 sm:px-6 py-6 sm:py-12 transition-colors duration-300 overscroll-y-contain">
-      <div className="noise-overlay" aria-hidden="true" />
-      <div className="scanline-overlay" aria-hidden="true" />
-
-      <div className="w-full max-w-sm my-auto fade-in bg-white dark:bg-[#09090b] p-6 sm:p-8 border-4 border-zinc-950 dark:border-zinc-800 shadow-[8px_8px_0px_0px_rgba(9,9,11,1)] dark:shadow-none shrink-0">
-        {/* Navigation Back */}
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors uppercase tracking-wider"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
-          </Link>
-          <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-bold">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Secure Auth
-          </div>
-        </div>
-
-        {/* Brand */}
-        <div className="mb-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-black tracking-[-0.08em] text-zinc-950 dark:text-zinc-50">OATH</h1>
-          <p className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 tracking-[0.25em] uppercase mt-1">
-            Stake everything.
-          </p>
-        </div>
-
+    <main className="access blueprint">
+      <aside>
+        <Link href="/">
+          <Brand />
+        </Link>
+        <h2 className="headline">
+          Keep your
+          <br />
+          word.
+        </h2>
+        <Reaper/>
+      </aside>
+      <div className="sheet">
+        <h1 className="headline">
+          {mode === "signin" ? "Welcome back" : "Join Oath"}
+        </h1>
+        <p className="mb-6 text-muted">
+          {mode === "signin"
+            ? "Your deadlines asked if you were still alive."
+            : "Your excuses had a good run."}
+        </p>
         {/* Toggle */}
-        <div className="flex border-4 border-zinc-950 dark:border-zinc-800 mb-6 bg-zinc-100 dark:bg-[#09090b] p-1 shadow-[inset_4px_4px_0px_0px_rgba(0,0,0,0.05)] dark:shadow-none">
+        <div className="flex mb-6 bg-zinc-100 dark:bg-[#09090b] p-1">
           <button
             type="button"
             onClick={() => {
@@ -147,9 +154,9 @@ function AuthForm() {
               setError(null);
               setInfoMessage(null);
             }}
-            className={`flex-1 py-2.5 text-[11px] font-black uppercase tracking-widest transition-all ${
+            className={`flex-1 py-2.5 text-xs font-extrabold transition-all ${
               mode === "signin"
-                ? "bg-zinc-950 text-white dark:bg-zinc-800/80 dark:text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] dark:shadow-none"
+                ? "bg-zinc-950 text-white dark:bg-zinc-800/80 dark:text-zinc-100 "
                 : "text-zinc-500 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-zinc-300"
             }`}
           >
@@ -162,9 +169,9 @@ function AuthForm() {
               setError(null);
               setInfoMessage(null);
             }}
-            className={`flex-1 py-2.5 text-[11px] font-black uppercase tracking-widest transition-all ${
+            className={`flex-1 py-2.5 text-xs font-extrabold transition-all ${
               mode === "signup"
-                ? "bg-zinc-950 text-white dark:bg-zinc-800/80 dark:text-zinc-100 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] dark:shadow-none"
+                ? "bg-zinc-950 text-white dark:bg-zinc-800/80 dark:text-zinc-100 "
                 : "text-zinc-500 hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-zinc-300"
             }`}
           >
@@ -174,7 +181,7 @@ function AuthForm() {
 
         {/* Informational Message */}
         {infoMessage && (
-          <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-600 text-emerald-800 dark:text-emerald-300 text-xs font-mono font-bold flex items-start gap-2">
+          <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-start gap-2">
             <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
             <span>{infoMessage}</span>
           </div>
@@ -182,7 +189,11 @@ function AuthForm() {
 
         {/* Error Alert */}
         {error && (
-          <div role="alert" aria-live="polite" className="mb-4 p-3 bg-red-50 dark:bg-red-950/40 border-2 border-red-600 text-red-700 dark:text-red-300 text-xs font-mono font-bold flex items-start gap-2">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-4 p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs font-bold flex items-start gap-2"
+          >
             <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -192,7 +203,10 @@ function AuthForm() {
           {/* Username (signup only) */}
           {mode === "signup" && (
             <div className="fade-in">
-              <label htmlFor="auth-username" className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-[0.15em] mb-1.5 block">
+              <label
+                htmlFor="auth-username"
+                className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1.5 block"
+              >
                 Username
               </label>
               <input
@@ -201,7 +215,7 @@ function AuthForm() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="iron_will"
-                className="w-full px-3.5 py-3 text-base sm:text-sm font-medium border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 focus:border-red-600 dark:focus:border-zinc-500 outline-none transition-colors text-zinc-950 dark:text-zinc-50 shadow-[3px_3px_0px_0px_rgba(9,9,11,1)] dark:shadow-none"
+                className="w-full px-3.5 py-3 text-base sm:text-sm font-medium bg-white dark:bg-zinc-950/50 outline-none transition-colors text-zinc-950 dark:text-zinc-50"
                 autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -213,7 +227,10 @@ function AuthForm() {
 
           {/* Email */}
           <div>
-            <label htmlFor="auth-email" className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-[0.15em] mb-1.5 block">
+            <label
+              htmlFor="auth-email"
+              className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1.5 block"
+            >
               Email Address
             </label>
             <input
@@ -223,7 +240,7 @@ function AuthForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@domain.com"
-              className="w-full px-3.5 py-3 text-base sm:text-sm font-medium border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 focus:border-red-600 dark:focus:border-zinc-500 outline-none transition-colors text-zinc-950 dark:text-zinc-50 shadow-[3px_3px_0px_0px_rgba(9,9,11,1)] dark:shadow-none"
+              className="w-full px-3.5 py-3 text-base sm:text-sm font-medium bg-white dark:bg-zinc-950/50 outline-none transition-colors text-zinc-950 dark:text-zinc-50"
               autoComplete="email"
               autoCapitalize="none"
               spellCheck="false"
@@ -233,8 +250,14 @@ function AuthForm() {
 
           {/* Password */}
           <div>
-            <label htmlFor="auth-password" className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-[0.15em] mb-1.5 block">
-              Password {mode === "signup" && <span className="text-[9px] text-zinc-400">(min 8 chars)</span>}
+            <label
+              htmlFor="auth-password"
+              className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-1.5 block"
+            >
+              Password{" "}
+              {mode === "signup" && (
+                <span className="text-xs text-zinc-400">(min 8 chars)</span>
+              )}
             </label>
             <div className="relative">
               <input
@@ -243,8 +266,10 @@ function AuthForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-3 pr-11 text-base sm:text-sm font-medium border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 focus:border-red-600 dark:focus:border-zinc-500 outline-none transition-colors text-zinc-950 dark:text-zinc-50 shadow-[3px_3px_0px_0px_rgba(9,9,11,1)] dark:shadow-none"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                className="w-full px-3.5 py-3 pr-11 text-base sm:text-sm font-medium bg-white dark:bg-zinc-950/50 outline-none transition-colors text-zinc-950 dark:text-zinc-50"
+                autoComplete={
+                  mode === "signin" ? "current-password" : "new-password"
+                }
                 autoCapitalize="none"
                 autoCorrect="off"
                 minLength={mode === "signup" ? 8 : undefined}
@@ -256,7 +281,11 @@ function AuthForm() {
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors p-2 min-w-[36px] min-h-[36px] flex items-center justify-center"
                 aria-label={showPw ? "Hide password" : "Show password"}
               >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPw ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
@@ -265,7 +294,7 @@ function AuthForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 px-4 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-black text-xs uppercase tracking-widest hover:bg-zinc-800 dark:hover:bg-zinc-200 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 border-2 border-zinc-950 dark:border-zinc-100 shadow-[4px_4px_0px_0px_rgba(9,9,11,1)] dark:shadow-none disabled:opacity-60 disabled:pointer-events-none mt-2"
+            className="w-full py-3.5 px-4 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 font-extrabold text-xs hover:bg-zinc-800 dark:hover:bg-zinc-200 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none mt-2"
           >
             {loading ? (
               <>
@@ -273,7 +302,7 @@ function AuthForm() {
                 <span>Processing...</span>
               </>
             ) : mode === "signin" ? (
-              "Sign In to Escrow"
+              "Sign in"
             ) : (
               "Create Account & Join"
             )}
@@ -283,10 +312,12 @@ function AuthForm() {
         <div className="mt-6 mb-6">
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t-2 border-zinc-200 dark:border-zinc-800"></div>
+              <div className="w-full"></div>
             </div>
-            <div className="relative flex justify-center text-[10px] font-mono font-bold uppercase tracking-widest">
-              <span className="bg-white dark:bg-[#09090b] px-2 text-zinc-500">Or continue with</span>
+            <div className="relative flex justify-center text-xs font-bold">
+              <span className="bg-white dark:bg-[#09090b] px-2 text-zinc-500">
+                Or continue with
+              </span>
             </div>
           </div>
 
@@ -294,32 +325,55 @@ function AuthForm() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading}
-            className="mt-4 w-full py-3.5 px-4 bg-white dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 font-black text-xs uppercase tracking-widest hover:bg-zinc-50 dark:hover:bg-zinc-900 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 border-2 border-zinc-950 dark:border-zinc-800 shadow-[4px_4px_0px_0px_rgba(9,9,11,1)] dark:shadow-none disabled:opacity-60 disabled:pointer-events-none"
+            className="mt-4 w-full py-3.5 px-4 bg-white dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 font-extrabold text-xs hover:bg-zinc-50 dark:hover:bg-zinc-900 active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
           >
-            <svg viewBox="0 0 24 24" className="w-5 h-5 mr-1" xmlns="http://www.w3.org/2000/svg">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            <svg
+              viewBox="0 0 24 24"
+              className="w-5 h-5 mr-1"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                fill="#4285F4"
+              />
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"
+              />
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                fill="#FBBC05"
+              />
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"
+              />
             </svg>
             Google
           </button>
         </div>
 
         {/* Footer info */}
-        <div className="mt-2 pt-4 border-t border-zinc-200 dark:border-zinc-800 text-center">
-          <p className="text-[10px] text-zinc-500 font-mono">
+        <div className="mt-2 pt-4 text-center">
+          <p className="text-xs text-zinc-500">
             By signing in, you agree to Oath&apos;s{" "}
-            <Link href="/terms" className="underline hover:text-zinc-950 dark:hover:text-zinc-200">
+            <Link
+              href="/terms"
+              className="underline hover:text-zinc-950 dark:hover:text-zinc-200"
+            >
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="underline hover:text-zinc-950 dark:hover:text-zinc-200">
+            <Link
+              href="/privacy"
+              className="underline hover:text-zinc-950 dark:hover:text-zinc-200"
+            >
               Privacy Policy
-            </Link>.
+            </Link>
+            .
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

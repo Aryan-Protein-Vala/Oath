@@ -1,5 +1,7 @@
 "use client";
 
+import {ArrowRight as VectorArrow} from "lucide-react";
+import { calculateHouseCut } from "@/lib/utils";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { X, Check, XCircle, Bell, Loader2, Trash2 } from "lucide-react";
@@ -110,7 +112,7 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
         if (notif.type === "invite_duo") {
           const isFinancial = (notif.oath?.stake_amount ?? 0) > 0;
           const stake = notif.oath?.stake_amount ?? 0;
-          const fee = Math.round(stake * 0.1 * 100) / 100;
+          const fee = calculateHouseCut(stake);
           const total = Math.round((stake + fee) * 100) / 100;
 
           if (isFinancial) {
@@ -139,7 +141,7 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
         } else if (notif.type === "invite_squad" || notif.type === "invite_lobby" || notif.type === "invite") {
           const isFinancial = (notif.oath?.stake_amount ?? 0) > 0;
           const stake = notif.oath?.stake_amount ?? 0;
-          const fee = Math.round(stake * 0.1 * 100) / 100;
+          const fee = calculateHouseCut(stake);
           const total = Math.round((stake + fee) * 100) / 100;
 
           if (isFinancial) {
@@ -188,17 +190,17 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
   return (
     <>
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-opacity" onClick={onClose} />
-      <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#0a0a0f] border-l-4 border-zinc-950 dark:border-zinc-800 z-50 shadow-2xl flex flex-col transform transition-transform duration-300 translate-x-0">
-        <div className="flex items-center justify-between px-5 py-4 border-b-2 border-zinc-950 dark:border-zinc-800">
+      <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#0a0a0f] z-50 shadow-2xl flex flex-col transform transition-transform duration-300 translate-x-0">
+        <div className="flex items-center justify-between px-5 py-4">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-zinc-950 dark:text-zinc-100" />
-            <h3 className="text-sm font-black text-zinc-950 dark:text-zinc-100 tracking-tight uppercase">INBOX</h3>
+            <h3 className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100 tracking-tight">INBOX</h3>
           </div>
           <div className="flex items-center gap-2">
             {notifications.length > 0 && (
               <button
                 onClick={handleClearAll}
-                className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-red-600 hover:border-red-600 transition-colors"
+                className="px-2.5 py-1 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:text-red-600 transition-colors"
                 title="Clear all notifications"
               >
                 Clear All
@@ -218,16 +220,16 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 text-center text-zinc-500">
               <Bell className="w-8 h-8 mb-3 opacity-20" />
-              <p className="text-xs font-mono font-bold uppercase tracking-wider">No active notifications</p>
+              <p className="text-xs font-bold">No notifications. The ghosts are on lunch.</p>
             </div>
           ) : (
             notifications.map((notif) => (
-              <div key={notif.id} className={`border-2 border-zinc-950 dark:border-zinc-800 p-4 ${notif.status === 'pending' ? 'bg-zinc-100 dark:bg-zinc-900/50' : 'bg-transparent opacity-60'}`}>
+              <div key={notif.id} className={` p-4 ${notif.status === 'pending' ? 'bg-zinc-100 dark:bg-zinc-900/50' : 'bg-transparent opacity-60'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-black text-zinc-950 dark:text-zinc-100">{notif.title || "Alert"}</h4>
+                    <h4 className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100">{notif.title || "Alert"}</h4>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{notif.message}</p>
-                    <p className="text-[10px] font-mono text-zinc-500 mt-2">{formatRelativeTime(notif.created_at)}</p>
+                    <p className="text-xs text-zinc-500 mt-2">{formatRelativeTime(notif.created_at)}</p>
                   </div>
                   <button
                     onClick={() => handleDeleteNotification(notif.id)}
@@ -245,14 +247,14 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
                     <button
                       onClick={() => handleAction(notif, "accepted")}
                       disabled={processingId === notif.id}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold uppercase hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-50"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-50"
                     >
                       {processingId === notif.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Accept
                     </button>
                     <button
                       onClick={() => handleAction(notif, "rejected")}
                       disabled={processingId === notif.id}
-                      className="flex items-center justify-center p-1.5 border-2 border-zinc-950 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-red-600 hover:border-red-600 disabled:opacity-50"
+                      className="flex items-center justify-center p-1.5 text-zinc-600 dark:text-zinc-400 hover:text-red-600 disabled:opacity-50"
                       title="Reject"
                     >
                       <XCircle className="w-4 h-4" />
@@ -265,13 +267,13 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
                     <Link
                       href={`/verify?token=${notif.oath_id}`}
                       onClick={onClose}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold uppercase hover:bg-zinc-800 dark:hover:bg-white"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold hover:bg-zinc-800 dark:hover:bg-white"
                     >
-                      View Assigned Oath &rarr;
+                      View Assigned Oath <VectorArrow size={15} className="inline"/>
                     </Link>
                     <button
                       onClick={() => handleAction(notif, "read")}
-                      className="px-2.5 py-1 text-[10px] font-mono border border-zinc-400 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800 uppercase"
+                      className="px-2.5 py-1 text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800"
                     >
                       Dismiss
                     </button>
@@ -285,22 +287,22 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
                         onClick={() => {
                           onClose();
                         }}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 text-white text-xs font-bold uppercase hover:bg-red-700 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors"
                       >
-                        Review in Active Oaths &rarr;
+                        Review in Active Oaths <VectorArrow size={15} className="inline"/>
                       </button>
                     ) : (
                       <Link
                         href={`/verify?token=${notif.oath_id}`}
                         onClick={onClose}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 text-white text-xs font-bold uppercase hover:bg-red-700 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors"
                       >
-                        Review Proof Evidence &rarr;
+                        Review Proof Evidence <VectorArrow size={15} className="inline"/>
                       </Link>
                     )}
                     <button
                       onClick={() => handleAction(notif, "read")}
-                      className="px-2.5 py-1 text-[10px] font-mono border border-zinc-400 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800 uppercase"
+                      className="px-2.5 py-1 text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800"
                     >
                       Dismiss
                     </button>
@@ -311,7 +313,7 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
                   <div className="flex justify-end mt-3">
                     <button
                       onClick={() => handleAction(notif, "read")}
-                      className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase border border-zinc-400 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                      className="px-2.5 py-1 text-xs font-bold hover:bg-zinc-200 dark:hover:bg-zinc-800"
                     >
                       Dismiss
                     </button>
@@ -320,12 +322,12 @@ export default function NotificationsPanel({ onClose }: NotificationsPanelProps)
 
                 {notif.status !== "pending" && (
                   <div className="flex items-center justify-between mt-3">
-                    <span className="text-[10px] font-mono font-bold uppercase text-zinc-500 tracking-wider">
+                    <span className="text-xs font-bold text-zinc-500">
                       Status: {notif.status}
                     </span>
                     <button
                       onClick={() => handleDeleteNotification(notif.id)}
-                      className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase text-red-600 hover:underline"
+                      className="px-2 py-0.5 text-xs font-bold text-red-600 hover:underline"
                     >
                       Remove
                     </button>

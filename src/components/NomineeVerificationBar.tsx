@@ -77,26 +77,26 @@ export default function NomineeVerificationBar() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4 animate-in slide-in-from-bottom-10 pointer-events-none">
-      <div className="max-w-2xl mx-auto bg-zinc-950 dark:bg-zinc-100 border-2 border-zinc-950 dark:border-white p-4 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] pointer-events-auto flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+      <div className="max-w-2xl mx-auto bg-zinc-950 dark:bg-zinc-100 p-4 pointer-events-auto flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
         
         <div className="flex-1 min-w-0">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="p-2 bg-white dark:bg-zinc-950 rounded-none border border-zinc-800 shrink-0">
+            <div className="p-2 bg-white dark:bg-zinc-950 shrink-0">
               <Shield className="w-5 h-5 text-zinc-900 dark:text-zinc-100" />
             </div>
             <div>
-              <p className="text-[10px] font-mono font-bold text-zinc-400 dark:text-zinc-600 uppercase tracking-widest mb-0.5">
+              <p className="text-xs font-bold text-zinc-400 dark:text-zinc-600 mb-0.5">
                 Nominee Verification Required
               </p>
               <p className="text-sm font-semibold text-zinc-100 dark:text-zinc-900">
-                <span className="font-black text-white dark:text-black">@{oath.creator?.username}</span>: &ldquo;{oath.oath_statement}&rdquo;
+                <span className="font-extrabold text-white dark:text-black">@{oath.creator?.username}</span>: &ldquo;{oath.oath_statement}&rdquo;
               </p>
             </div>
           </div>
 
           {/* Submitted Evidence preview */}
-          <div className="mt-2.5 pt-2 border-t border-zinc-800 dark:border-zinc-300 text-xs font-mono text-zinc-300 dark:text-zinc-700">
-            <span className="text-[9px] uppercase font-bold tracking-wider text-zinc-400 dark:text-zinc-500">
+          <div className="mt-2.5 pt-2 text-xs text-zinc-300 dark:text-zinc-700">
+            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
               Submitted Evidence ({proofToVerify.proof_type}):
             </span>
             {proofToVerify.proof_text && (
@@ -110,12 +110,12 @@ export default function NomineeVerificationBar() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-sky-400 dark:text-sky-600 underline text-xs hover:opacity-80"
                 >
-                  <ExternalLink className="w-3 h-3" /> View Submitted Evidence Link &rarr;
+                  <ExternalLink className="w-3 h-3" /> View Submitted Evidence Link
                 </a>
               </div>
             )}
             {/* 24-hour countdown timer */}
-            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-mono font-bold text-zinc-300 dark:text-zinc-400">
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-zinc-300 dark:text-zinc-400">
               <Clock className="w-3.5 h-3.5 text-red-500 shrink-0" />
               <span>24h Review Window: {hoursRemaining}h {minsRemaining}m left · Review or stake is lost (on peers, not on us)</span>
             </div>
@@ -126,7 +126,7 @@ export default function NomineeVerificationBar() {
           <button
             onClick={() => handleVerify(true)}
             disabled={loading !== null}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-white text-zinc-950 dark:bg-zinc-950 dark:text-white border-2 border-transparent font-black uppercase text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-white text-zinc-950 dark:bg-zinc-950 dark:text-white font-extrabold text-xs hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
           >
             {loading === oath.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             Verify
@@ -134,7 +134,7 @@ export default function NomineeVerificationBar() {
           <button
             onClick={() => handleVerify(false)}
             disabled={loading !== null}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-red-600 text-white border-2 border-transparent font-black uppercase text-xs hover:bg-red-700 transition-colors"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2 bg-red-600 text-white font-extrabold text-xs hover:bg-red-700 transition-colors"
           >
             {loading === oath.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
             Reject

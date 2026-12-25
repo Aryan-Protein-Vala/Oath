@@ -33,7 +33,7 @@ function notifyListeners() {
 
 /**
  * Programmatic confirmation popup returning a Promise<boolean>.
- * Replaces native browser `window.confirm()` with an on-brand brutalist modal.
+ * Replaces native browser `window.confirm()` with a confirmation dialog.
  *
  * Example:
  * ```ts
@@ -128,12 +128,6 @@ export function ConfirmationDialogContainer() {
   const confirmText = dialog.confirmLabel || (variant === "danger" ? "Confirm Action" : "Proceed");
   const cancelText = dialog.cancelLabel || "Cancel";
 
-  const borderColor =
-    variant === "danger"
-      ? "border-red-600 shadow-[8px_8px_0px_0px_rgba(220,38,38,1)] dark:shadow-none"
-      : variant === "warning"
-      ? "border-yellow-500 shadow-[8px_8px_0px_0px_rgba(234,179,8,1)] dark:shadow-none"
-      : "border-zinc-950 dark:border-zinc-700 shadow-[8px_8px_0px_0px_rgba(9,9,11,1)] dark:shadow-none";
 
   const confirmBtnBg =
     variant === "danger"
@@ -154,7 +148,7 @@ export function ConfirmationDialogContainer() {
       }}
     >
       <div
-        className={`w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 ${borderColor} p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 text-left transition-all duration-200`}
+        className={`w-full max-w-md bg-white dark:bg-[#0a0a0f] rounded-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 text-left transition-all duration-200`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-4">
@@ -164,7 +158,7 @@ export function ConfirmationDialogContainer() {
             {variant === "default" && <ShieldAlert className="w-5 h-5 text-zinc-900 dark:text-zinc-100 shrink-0" />}
             <h3
               id="confirm-dialog-title"
-              className="text-base font-black uppercase tracking-tight text-zinc-950 dark:text-zinc-50"
+              className="text-base font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50"
             >
               {dialog.title}
             </h3>
@@ -181,9 +175,9 @@ export function ConfirmationDialogContainer() {
 
         {/* Optional Danger Warning Banner */}
         {dialog.dangerWarning && (
-          <div className="mb-4 px-3 py-2 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-900/50 flex items-center gap-1.5">
+          <div className="mb-4 px-3 py-2 bg-red-50 dark:bg-red-950/30 flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-            <span className="text-[10px] font-mono font-bold uppercase text-red-700 dark:text-red-400 tracking-wider">
+            <span className="text-xs font-bold text-red-700 dark:text-red-400">
               {dialog.dangerWarning}
             </span>
           </div>
@@ -192,7 +186,7 @@ export function ConfirmationDialogContainer() {
         {/* Message */}
         <div
           id="confirm-dialog-desc"
-          className="text-xs font-mono text-zinc-600 dark:text-zinc-300 leading-relaxed mb-6"
+          className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed mb-6"
         >
           {dialog.message}
         </div>
@@ -203,7 +197,7 @@ export function ConfirmationDialogContainer() {
             type="button"
             data-cancel-btn="true"
             onClick={handleCancel}
-            className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
           >
             {cancelText}
           </button>
@@ -211,7 +205,7 @@ export function ConfirmationDialogContainer() {
             type="button"
             onClick={handleConfirm}
             autoFocus
-            className={`w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none ${confirmBtnBg}`}
+            className={`w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5 ${confirmBtnBg}`}
           >
             <Check className="w-3.5 h-3.5" />
             {confirmText}
@@ -270,12 +264,6 @@ export function ConfirmationModal({
   const confirmText = confirmLabel || (variant === "danger" ? "Confirm Action" : "Proceed");
   const cancelText = cancelLabel || "Cancel";
 
-  const borderColor =
-    variant === "danger"
-      ? "border-red-600 shadow-[8px_8px_0px_0px_rgba(220,38,38,1)] dark:shadow-none"
-      : variant === "warning"
-      ? "border-yellow-500 shadow-[8px_8px_0px_0px_rgba(234,179,8,1)] dark:shadow-none"
-      : "border-zinc-950 dark:border-zinc-700 shadow-[8px_8px_0px_0px_rgba(9,9,11,1)] dark:shadow-none";
 
   const confirmBtnBg =
     variant === "danger"
@@ -296,7 +284,7 @@ export function ConfirmationModal({
       }}
     >
       <div
-        className={`w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 ${borderColor} p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 text-left transition-all duration-200`}
+        className={`w-full max-w-md bg-white dark:bg-[#0a0a0f] rounded-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 text-left transition-all duration-200`}
       >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
@@ -305,7 +293,7 @@ export function ConfirmationModal({
             {variant === "default" && <ShieldAlert className="w-5 h-5 text-zinc-900 dark:text-zinc-100 shrink-0" />}
             <h3
               id="standalone-confirm-title"
-              className="text-base font-black uppercase tracking-tight text-zinc-950 dark:text-zinc-50"
+              className="text-base font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50"
             >
               {title}
             </h3>
@@ -323,9 +311,9 @@ export function ConfirmationModal({
         </div>
 
         {dangerWarning && (
-          <div className="mb-4 px-3 py-2 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-900/50 flex items-center gap-1.5">
+          <div className="mb-4 px-3 py-2 bg-red-50 dark:bg-red-950/30 flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-            <span className="text-[10px] font-mono font-bold uppercase text-red-700 dark:text-red-400 tracking-wider">
+            <span className="text-xs font-bold text-red-700 dark:text-red-400">
               {dangerWarning}
             </span>
           </div>
@@ -333,7 +321,7 @@ export function ConfirmationModal({
 
         <div
           id="standalone-confirm-desc"
-          className="text-xs font-mono text-zinc-600 dark:text-zinc-300 leading-relaxed mb-6"
+          className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed mb-6"
         >
           {message}
         </div>
@@ -343,7 +331,7 @@ export function ConfirmationModal({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
+            className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -351,7 +339,7 @@ export function ConfirmationModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className={`w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none disabled:opacity-50 ${confirmBtnBg}`}
+            className={`w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 ${confirmBtnBg}`}
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             {confirmText}

@@ -1,4 +1,6 @@
 "use client";
+import { stakeWithFee, calculateHouseCut } from "@/lib/utils";
+import {Reaper} from "./ui/brand";
 
 import { useState, useEffect } from "react";
 import {
@@ -52,20 +54,20 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
     <div className="flex-1 flex overflow-hidden">
       {/* Lobby List — hidden on mobile when detail is shown */}
       <div className={`${
-        mobileShowDetail ? "hidden lg:flex" : "flex"
-      } ${selectedSquad ? "lg:w-96" : "flex-1"} w-full flex-col border-r-2 border-zinc-950 dark:border-zinc-800/60 overflow-hidden transition-all bg-white dark:bg-transparent`}>
-        <div className="px-4 py-3 lg:px-5 lg:py-4 border-b-2 border-zinc-950 dark:border-zinc-800/40 bg-zinc-100 dark:bg-zinc-900/50">
+ mobileShowDetail ? "hidden lg:flex" : "flex"
+ } ${selectedSquad ? "lg:w-96" : "flex-1"} w-full flex-col overflow-hidden transition-all bg-white dark:bg-transparent`}>
+        <div className="px-4 py-3 lg:px-5 lg:py-4 bg-zinc-100 dark:bg-zinc-900/50">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-0">
             <div className="pr-2 lg:pr-0">
-              <h2 className="text-base lg:text-lg font-black tracking-tight text-zinc-950 dark:text-zinc-100">
-                PUBLIC LOBBIES
+              <h2 className="text-base lg:text-lg font-extrabold tracking-tight text-zinc-950 dark:text-zinc-100">
+                Public lobbies
               </h2>
-              <p className="text-[9px] lg:text-[10px] font-mono text-zinc-600 dark:text-zinc-400 tracking-wide mt-0.5 font-bold leading-tight lg:leading-normal">
-                Open accountability lobbies. If you fail, you forfeit your stake.
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 tracking-wide mt-0.5 font-bold leading-tight lg:leading-normal">
+                Strangers. Shared ambition. Miss the goal and lose your stake.
               </p>
             </div>
             <div className="flex items-center gap-2 self-start lg:self-auto">
-              <span className="text-[9px] lg:text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-400 px-1.5 py-0.5 lg:px-2 lg:py-1 border border-zinc-400 dark:border-zinc-800">
+              <span className="text-xs font-bold text-zinc-700 dark:text-zinc-400 px-1.5 py-0.5 lg:px-2 lg:py-1">
                 {lobbies.length} open
               </span>
               {onCreateLobby && (
@@ -78,10 +80,10 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
                     setShowCreateModal(true);
                   }}
                   disabled={isPenaltyBoxActive}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono font-black uppercase tracking-widest transition-colors border-2 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold transition-colors ${
                     isPenaltyBoxActive
-                      ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900 cursor-not-allowed opacity-75"
-                      : "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 border-zinc-950 dark:border-transparent shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400 cursor-not-allowed opacity-75"
+                    : "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 "
                   }`}
                   title={isPenaltyBoxActive ? `Account locked in Penalty Box until ${new Date(penaltyBoxUntil!).toLocaleDateString()}` : "Create Lobby"}
                 >
@@ -108,10 +110,10 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
           ))}
 
           {lobbies.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-64 p-6 gap-4">
+            <div className="flex flex-col items-center justify-center py-10 px-6 gap-4"><div className="pair"><Reaper/></div>
               <div className="text-center">
-                <p className="text-zinc-800 dark:text-zinc-400 text-sm font-bold font-mono">No open lobbies</p>
-                <p className="text-zinc-500 text-xs font-mono mt-1">Be the first to create a public lobby</p>
+                <p className="text-zinc-800 dark:text-zinc-400 text-sm font-bold">No open lobbies. Everyone’s hiding.</p>
+                <p className="text-zinc-500 text-xs mt-1">First one in makes the rules.</p>
               </div>
               {onCreateLobby && (
                 <button
@@ -123,10 +125,10 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
                     setShowCreateModal(true);
                   }}
                   disabled={isPenaltyBoxActive}
-                  className={`flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase tracking-wider transition-colors border-2 ${
+                  className={`flex items-center gap-2 px-5 py-2.5 text-xs font-extrabold transition-colors ${
                     isPenaltyBoxActive
-                      ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900 cursor-not-allowed opacity-75"
-                      : "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 border-zinc-950 dark:border-transparent shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400 cursor-not-allowed opacity-75"
+                    : "bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 "
                   }`}
                 >
                   <UserPlus className="w-4 h-4" />
@@ -141,13 +143,13 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
       {/* Squad Detail — mobile full screen when shown */}
       {selectedSquad && (
         <div className={`${
-          mobileShowDetail ? "flex" : "hidden lg:flex"
-        } flex-1 flex-col overflow-hidden`}>
+ mobileShowDetail ? "flex" : "hidden lg:flex"
+ } flex-1 flex-col overflow-hidden`}>
           {/* Mobile back button */}
-          <div className="flex lg:hidden items-center px-4 py-2.5 border-b-2 border-zinc-950 dark:border-zinc-800/60 bg-zinc-100 dark:bg-zinc-900/80 sticky top-0 z-10 shrink-0">
+          <div className="flex lg:hidden items-center px-4 py-2.5 bg-zinc-100 dark:bg-zinc-900/80 sticky top-0 z-10 shrink-0">
             <button
               onClick={() => { setMobileShowDetail(false); setSelectedSquadId(null); }}
-              className="flex items-center gap-2 py-1.5 px-3 border border-zinc-950 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-mono font-black uppercase tracking-wider text-zinc-950 dark:text-zinc-100 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-h-[38px]"
+              className="flex items-center gap-2 py-1.5 px-3 bg-white dark:bg-zinc-800 text-xs font-extrabold text-zinc-950 dark:text-zinc-100 min-h-[38px]"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Lobbies
@@ -198,8 +200,8 @@ function SquadCard({
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-4 border-b-2 border-zinc-200 dark:border-zinc-800/30 transition-all card-hover fade-in ${
-        isSelected ? "bg-zinc-200 dark:bg-zinc-900/60 shadow-[inset_4px_0_0_0_rgba(220,38,38,1)]" : "hover:bg-zinc-100 dark:hover:bg-zinc-900/30"
+      className={`w-full text-left p-4 transition-all card-hover fade-in ${
+        isSelected ? "bg-zinc-200 dark:bg-zinc-900/60 " : "hover:bg-zinc-100 dark:hover:bg-zinc-900/30"
       }`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
@@ -214,11 +216,11 @@ function SquadCard({
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-1.5">
               <Users className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] font-mono text-zinc-700 dark:text-zinc-400 font-bold">
+              <span className="text-xs text-zinc-700 dark:text-zinc-400 font-bold">
                 {memberCount}/{squad.max_players}
               </span>
               {spotsLeft > 0 && (
-                <span className="text-[9px] font-mono text-zinc-500 ml-0.5">
+                <span className="text-xs text-zinc-500 ml-0.5">
                   ({spotsLeft} spots)
                 </span>
               )}
@@ -226,7 +228,7 @@ function SquadCard({
 
             <div className="flex items-center gap-1.5">
               <DollarSign className="w-3 h-3 text-zinc-500" />
-              <span className="text-[10px] font-mono font-black text-zinc-900 dark:text-zinc-300 stake-number">
+              <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-300 stake-number">
                 {utilsFormatCurrency(squad.stake_amount, region)}/player
               </span>
             </div>
@@ -234,7 +236,7 @@ function SquadCard({
             <div className="flex items-center gap-1.5">
               <Clock className="w-3 h-3 text-zinc-500" />
               <span
-                className={`text-[10px] font-mono font-bold ${
+                className={`text-xs font-bold ${
                   time.isUrgent ? "text-red-600 dark:text-red-500" : "text-zinc-600 dark:text-zinc-400"
                 }`}
               >
@@ -248,7 +250,7 @@ function SquadCard({
 
             {(squad.total_days ?? 1) > 1 && (
               <div className="flex items-center gap-1.5">
-                <span className="text-[9px] font-mono px-1.5 py-0.5 bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-bold border border-amber-300 dark:border-amber-800">
+                <span className="text-xs px-1.5 py-0.5 bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-bold">
                   Day {squad.current_day || 1}/{squad.total_days}
                 </span>
               </div>
@@ -261,16 +263,16 @@ function SquadCard({
               {squad.members.slice(0, 5).map((member) => (
                 <div
                   key={member.id}
-                  className="w-5 h-5 bg-zinc-200 dark:bg-zinc-800 border border-zinc-400 dark:border-zinc-700 flex items-center justify-center"
+                  className="w-5 h-5 bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center"
                   title={member.user?.username}
                 >
-                  <span className="text-[7px] font-mono font-bold text-zinc-800 dark:text-zinc-400 uppercase">
+                  <span className="text-xs font-bold text-zinc-800 dark:text-zinc-400">
                     {member.user?.username?.substring(0, 2) ?? "?"}
                   </span>
                 </div>
               ))}
               {memberCount > 5 && (
-                <span className="text-[9px] font-mono text-zinc-500 ml-1">
+                <span className="text-xs text-zinc-500 ml-1">
                   +{memberCount - 5}
                 </span>
               )}
@@ -280,17 +282,17 @@ function SquadCard({
 
         {/* Right — Escrow total & status */}
         <div className="flex flex-col items-end shrink-0">
-          <span className="text-lg font-black stake-number text-zinc-950 dark:text-zinc-200 tracking-tight">
+          <span className="text-lg font-extrabold stake-number text-zinc-950 dark:text-zinc-200 tracking-tight">
             {utilsFormatCurrency(poolTotal, region)}
           </span>
-          <span className="text-[9px] font-mono font-bold text-zinc-500 mt-0.5">ESCROW</span>
+          <span className="text-xs font-bold text-zinc-500 mt-0.5">ESCROW</span>
           <span
-            className={`text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 border mt-2 ${
+            className={`text-xs font-bold px-2 py-0.5 mt-2 ${
               squad.status === "pending"
-                ? "border-zinc-400 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400"
-                : squad.status === "active"
-                ? "border-zinc-800 dark:border-zinc-600 text-zinc-900 dark:text-zinc-300"
-                : "border-red-600 text-red-600"
+              ? " text-zinc-600 dark:text-zinc-400"
+              : squad.status === "active"
+              ? " text-zinc-900 dark:text-zinc-300"
+              : " text-red-600"
             }`}
           >
             {squad.status}
@@ -347,7 +349,7 @@ function SquadDetail({
     }
     const isLobby = squad.oath_type === "lobby";
     const stake = squad.stake_amount;
-    const fee = isLobby ? Math.round(stake * 0.10 * 100) / 100 : 0;
+    const fee = isLobby ? calculateHouseCut(stake) : 0;
     const totalDeduction = stake + fee;
 
     const message = `Join this lobby challenge? Base buy-in stake is ${utilsFormatCurrency(stake, region)} + 10% platform protocol fee (${utilsFormatCurrency(fee, region)}) = Total ${utilsFormatCurrency(totalDeduction, region)} charged from your wallet. Your ${utilsFormatCurrency(stake, region)} stake is locked in escrow until deadline verification.`;
@@ -385,49 +387,49 @@ function SquadDetail({
   return (
     <div className="flex-1 flex flex-col overflow-hidden fade-in bg-zinc-50 dark:bg-transparent">
       {/* Detail Header */}
-      <div className="px-5 py-4 border-b-2 border-zinc-950 dark:border-zinc-800/40 bg-white dark:bg-transparent">
+      <div className="px-5 py-4 bg-white dark:bg-transparent">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
+          <span className="text-xs font-bold text-zinc-500">
             Lobby Detail
           </span>
           <button
             onClick={onClose}
-            className="text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200 transition-colors px-2 py-1 border border-zinc-300 dark:border-zinc-800"
+            className="text-xs font-bold text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200 transition-colors px-2 py-1"
           >
             Close
           </button>
         </div>
-        <h3 className="text-xl font-black tracking-tight text-zinc-950 dark:text-zinc-100 leading-tight">
+        <h3 className="text-xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-100 leading-tight">
           {squad.oath_statement}
         </h3>
-        <p className="text-[11px] font-mono text-zinc-600 dark:text-zinc-400 mt-1 font-bold">
+        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 font-bold">
           Created by @{squad.creator?.username ?? "unknown"} · {formatRelativeTime(squad.created_at)}
         </p>
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-3 border-b-2 border-zinc-200 dark:border-zinc-800/40 bg-white dark:bg-zinc-950/30">
-        <div className="px-2 lg:px-4 py-2.5 lg:py-3 border-r-2 border-zinc-200 dark:border-zinc-800/40 text-center min-w-0">
-          <p className="text-base lg:text-2xl font-black stake-number text-zinc-950 dark:text-zinc-100 truncate">{utilsFormatCurrency(poolTotal, region)}</p>
-          <p className="text-[8px] lg:text-[9px] font-mono font-bold text-zinc-500 uppercase tracking-widest mt-0.5 truncate">Total Escrow</p>
-        </div>
-        <div className="px-2 lg:px-4 py-2.5 lg:py-3 border-r-2 border-zinc-200 dark:border-zinc-800/40 text-center min-w-0">
-          <p className="text-base lg:text-2xl font-black stake-number text-zinc-950 dark:text-zinc-100 truncate">{utilsFormatCurrency(squad.stake_amount, region)}</p>
-          <p className="text-[8px] lg:text-[9px] font-mono font-bold text-zinc-500 uppercase tracking-widest mt-0.5 truncate">Per Player</p>
+      <div className="grid grid-cols-3 bg-white dark:bg-zinc-950/30">
+        <div className="px-2 lg:px-4 py-2.5 lg:py-3 text-center min-w-0">
+          <p className="text-base lg:text-2xl font-extrabold stake-number text-zinc-950 dark:text-zinc-100 truncate">{utilsFormatCurrency(poolTotal, region)}</p>
+          <p className="text-xs font-bold text-zinc-500 mt-0.5 truncate">Total Escrow</p>
         </div>
         <div className="px-2 lg:px-4 py-2.5 lg:py-3 text-center min-w-0">
-          <p className="text-base lg:text-2xl font-black stake-number text-zinc-950 dark:text-zinc-100">{spotsLeft}</p>
-          <p className="text-[8px] lg:text-[9px] font-mono font-bold text-zinc-500 uppercase tracking-widest mt-0.5 truncate">Spots Left</p>
+          <p className="text-base lg:text-2xl font-extrabold stake-number text-zinc-950 dark:text-zinc-100 truncate">{utilsFormatCurrency(squad.stake_amount, region)}</p>
+          <p className="text-xs font-bold text-zinc-500 mt-0.5 truncate">Per Player</p>
+        </div>
+        <div className="px-2 lg:px-4 py-2.5 lg:py-3 text-center min-w-0">
+          <p className="text-base lg:text-2xl font-extrabold stake-number text-zinc-950 dark:text-zinc-100">{spotsLeft}</p>
+          <p className="text-xs font-bold text-zinc-500 mt-0.5 truncate">Spots Left</p>
         </div>
       </div>
 
       {/* Daily Cadence & Streak Bar */}
       {(squad.total_days ?? 1) > 1 && (
-        <div className="px-5 py-2.5 bg-zinc-100 dark:bg-zinc-900 border-b-2 border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs font-mono">
+        <div className="px-5 py-2.5 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-between text-xs">
           <span className="font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5" /> DAY {squad.current_day || 1} OF {squad.total_days} · STREAK: {squad.current_streak ?? 0} DAYS
           </span>
-          <span className="text-[10px] text-zinc-600 dark:text-zinc-400 font-bold uppercase">
+          <span className="text-xs text-zinc-600 dark:text-zinc-400 font-bold">
             Today&apos;s Proof Due in {todayTime.hours}h {todayTime.minutes}m
           </span>
         </div>
@@ -435,11 +437,11 @@ function SquadDetail({
 
       {/* Members List — Task Log Feed */}
       <div className="flex-1 overflow-y-auto">
-        <div className="px-5 py-3 border-b border-zinc-200 dark:border-zinc-800/30 bg-zinc-100 dark:bg-transparent flex flex-wrap items-center justify-between gap-1">
-          <span className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-widest">
+        <div className="px-5 py-3 bg-zinc-100 dark:bg-transparent flex flex-wrap items-center justify-between gap-1">
+          <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
             Lobby Log & Proof Verifications
           </span>
-          <span className="text-[10px] font-mono font-bold text-zinc-500">
+          <span className="text-xs font-bold text-zinc-500">
             Quorum: {dynamicQuorum} approval{dynamicQuorum === 1 ? '' : 's'} needed per proof
           </span>
         </div>
@@ -460,28 +462,28 @@ function SquadDetail({
         {Array.from({ length: spotsLeft }).map((_, i) => (
           <div
             key={`empty-${i}`}
-            className="flex items-center gap-3 px-5 py-3 border-b border-zinc-200 dark:border-zinc-800/20"
+            className="flex items-center gap-3 px-5 py-3"
           >
-            <div className="w-6 h-6 border border-dashed border-zinc-400 dark:border-zinc-800 flex items-center justify-center">
+            <div className="w-6 h-6 border-dashed flex items-center justify-center">
               <UserPlus className="w-3 h-3 text-zinc-400 dark:text-zinc-600" />
             </div>
-            <span className="text-[11px] font-mono text-zinc-500">Open spot</span>
+            <span className="text-xs text-zinc-500">Open spot</span>
           </div>
         ))}
       </div>
 
       {/* Joined Action Bar / Open Chat */}
       {isUserMember && (
-        <div className="px-5 py-3 border-t-2 border-zinc-950 dark:border-zinc-800/40 bg-zinc-100 dark:bg-zinc-900/60 flex items-center justify-between gap-3 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="px-5 py-3 bg-zinc-100 dark:bg-zinc-900/60 flex items-center justify-between gap-3 shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="text-[11px] font-mono font-bold text-zinc-900 dark:text-zinc-200 uppercase truncate">
+            <span className="text-xs font-bold text-zinc-900 dark:text-zinc-200 truncate">
               In this lobby
             </span>
           </div>
           <button
             onClick={() => setShowChat(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-mono font-black uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors border-2 border-zinc-950 dark:border-transparent shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none shrink-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 text-xs font-extrabold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors shrink-0"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             Open Chat
@@ -491,13 +493,13 @@ function SquadDetail({
 
       {/* Join Button */}
       {spotsLeft > 0 && (squad.status === "pending" || squad.status === "active") && !isUserMember && (
-        <div className="px-5 py-4 border-t-2 border-zinc-950 dark:border-zinc-800/40 bg-white dark:bg-transparent shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="px-5 py-4 bg-white dark:bg-transparent shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {isPenaltyBoxActive ? (
-            <div className="p-3 bg-red-500/10 border-2 border-red-500/30 text-center">
-              <p className="text-xs font-mono font-bold text-red-500 uppercase tracking-wider flex items-center justify-center gap-1.5">
+            <div className="p-3 bg-red-500/10 text-center">
+              <p className="text-xs font-bold text-red-500 flex items-center justify-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" /> Benched in Penalty Box
               </p>
-              <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 Account suspended until {new Date(penaltyBoxUntil!).toLocaleDateString()} {new Date(penaltyBoxUntil!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
@@ -505,10 +507,10 @@ function SquadDetail({
             <button
               onClick={handleJoin}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-black tracking-tight uppercase hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50 border-2 border-zinc-950 dark:border-transparent shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+              className="w-full flex items-center justify-center gap-2 py-3.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-extrabold tracking-tight hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-              {loading ? "Joining..." : `Join Lobby (${utilsFormatCurrency(squad.stake_amount * 1.1, region)})`}
+              {loading ? "Joining..." : `Join Lobby (${utilsFormatCurrency(stakeWithFee(squad.stake_amount), region)})`}
             </button>
           )}
         </div>
@@ -541,7 +543,7 @@ function SquadDetail({
 
         return (
           <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-3 lg:p-4 overflow-y-auto">
-            <div className="bg-white dark:bg-zinc-900 border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-700 max-w-lg w-full p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-4 lg:p-6 shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] relative fade-in sm:my-auto text-left max-h-[90dvh] sm:max-h-[92dvh] overflow-y-auto">
+            <div className="bg-white dark:bg-zinc-900 max-w-lg w-full p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-4 lg:p-6 relative fade-in sm:my-auto text-left max-h-[90dvh] sm:max-h-[92dvh] overflow-y-auto">
               <button
                 onClick={() => setInspectingMember(null)}
                 aria-label="Close modal"
@@ -549,37 +551,37 @@ function SquadDetail({
               >
                 <X className="w-4 h-4" />
               </button>
-              <h4 className="text-base font-black uppercase tracking-tight text-zinc-950 dark:text-white mb-1 pr-8">
+              <h4 className="text-base font-extrabold tracking-tight text-zinc-950 dark:text-white mb-1 pr-8">
                 Inspect Proof Submission
               </h4>
-              <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-3 font-bold">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-3 font-bold">
                 Submitted by @{inspectingMember.user?.username || "lobby_member"}{inspectingMember.stake_amount > 0 ? ` · Stake: ${utilsFormatCurrency(inspectingMember.stake_amount, region)}` : ''}
               </p>
 
               {/* 24-hour review timer */}
-              <div className="p-2.5 bg-zinc-100 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 flex items-center justify-between text-xs font-mono mb-3">
+              <div className="p-2.5 bg-zinc-100 dark:bg-zinc-800 flex items-center justify-between text-xs mb-3">
                 <span className="text-zinc-900 dark:text-zinc-100 font-bold flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-red-600" />
                   24h Review Window: {hours}h {mins}m {secs}s remaining
                 </span>
-                <span className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
+                <span className="text-xs text-zinc-500 font-semibold">
                   Voting Window
                 </span>
               </div>
 
               {/* Proof Verification Record */}
-              <div className="p-3 lg:p-4 bg-zinc-100 dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-800 mb-4 text-xs font-mono">
+              <div className="p-3 lg:p-4 bg-zinc-100 dark:bg-zinc-950 mb-4 text-xs">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-zinc-900 dark:text-zinc-100 uppercase text-[10px] tracking-wider">
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
                     Evidence ({proof?.proof_type || "Activity"}):
                   </span>
-                  <span className="uppercase text-[9px] font-bold px-1.5 py-0.5 border border-zinc-400 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
+                  <span className="text-xs font-bold px-1.5 py-0.5 text-zinc-700 dark:text-zinc-300">
                     {proof?.status || inspectingMember.status}
                   </span>
                 </div>
 
                 {isImage && proof?.proof_url && (
-                  <div className="border border-zinc-300 dark:border-zinc-700 overflow-hidden bg-black flex items-center justify-center max-h-[40vh] lg:max-h-60 mb-2.5">
+                  <div className="overflow-hidden bg-black flex items-center justify-center max-h-[40vh] lg:max-h-60 mb-2.5">
                     <img
                       src={proof.proof_url}
                       alt="Submitted proof evidence"
@@ -589,7 +591,7 @@ function SquadDetail({
                 )}
 
                 {isVideo && proof?.proof_url && (
-                  <div className="border border-zinc-300 dark:border-zinc-700 overflow-hidden bg-black max-h-[40vh] lg:max-h-60 mb-2.5">
+                  <div className="overflow-hidden bg-black max-h-[40vh] lg:max-h-60 mb-2.5">
                     <video
                       src={proof.proof_url}
                       controls
@@ -599,7 +601,7 @@ function SquadDetail({
                 )}
 
                 {proof?.proof_text && (
-                  <div className="p-2.5 bg-white dark:bg-zinc-900 border-l-4 border-amber-500 text-zinc-800 dark:text-zinc-200 text-xs italic mb-2 leading-relaxed">
+                  <div className="p-2.5 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 text-xs italic mb-2 leading-relaxed">
                     &ldquo;{proof.proof_text}&rdquo;
                   </div>
                 )}
@@ -612,25 +614,25 @@ function SquadDetail({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs text-sky-500 dark:text-sky-400 underline font-bold hover:opacity-80"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" /> View Submitted Evidence Link &rarr;
+                      <ExternalLink className="w-3.5 h-3.5" /> View Submitted Evidence Link
                     </a>
                   </div>
                 )}
 
                 {!proof && (
-                  <div className="p-3 border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs leading-relaxed font-mono">
+                  <div className="p-3 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-xs leading-relaxed">
                     Member verified task completion for &ldquo;{squad.oath_statement}&rdquo;. Evidence logged in immutable lobby registry.
                   </div>
                 )}
 
-                <div className="flex items-center justify-between mt-3 pt-2 border-t border-zinc-300 dark:border-zinc-800 text-[11px] text-zinc-500 font-bold">
+                <div className="flex items-center justify-between mt-3 pt-2 text-xs text-zinc-500 font-bold">
                   <span>Quorum: {inspectingMember.votes_received} / {dynamicQuorum} votes ({dynamicQuorum} other member{dynamicQuorum === 1 ? '' : 's'})</span>
-                  <span className="uppercase text-zinc-900 dark:text-zinc-200">{inspectingMember.status}</span>
+                  <span className="text-zinc-900 dark:text-zinc-200">{inspectingMember.status}</span>
                 </div>
               </div>
 
               {!isUserMember ? (
-                <div className="p-3 bg-zinc-100 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                <div className="p-3 bg-zinc-100 dark:bg-zinc-800 text-center text-xs text-zinc-600 dark:text-zinc-300">
                   Join this lobby to cast quorum verification votes on members.
                 </div>
               ) : (
@@ -640,7 +642,7 @@ function SquadDetail({
                       handleVote(inspectingMember.id, true);
                       setInspectingMember(null);
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider min-h-[44px] lg:min-h-0"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold min-h-[44px] lg:min-h-0"
                   >
                     <ThumbsUp className="w-3.5 h-3.5" /> Pass Today&apos;s Work
                   </button>
@@ -648,7 +650,7 @@ function SquadDetail({
                     onClick={() => {
                       setMoreProofRequest({ proofId: proof?.id, note: "" });
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black uppercase tracking-wider min-h-[44px] lg:min-h-0"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold min-h-[44px] lg:min-h-0"
                   >
                     <Zap className="w-3.5 h-3.5" /> Need More Proof
                   </button>
@@ -657,7 +659,7 @@ function SquadDetail({
                       handleVote(inspectingMember.id, false);
                       setInspectingMember(null);
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 border-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-black uppercase tracking-wider min-h-[44px] lg:min-h-0"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 lg:py-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-extrabold min-h-[44px] lg:min-h-0"
                   >
                     <ThumbsDown className="w-3.5 h-3.5" /> Reject (Fraud)
                   </button>
@@ -670,11 +672,11 @@ function SquadDetail({
 
       {moreProofRequest && (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-none fade-in text-left">
-            <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-3 mb-4">
+          <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left">
+            <div className="flex items-center justify-between pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-500" />
-                <h4 className="text-sm font-black uppercase tracking-tight text-zinc-950 dark:text-zinc-50">
+                <h4 className="text-sm font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
                   Request More Proof
                 </h4>
               </div>
@@ -686,14 +688,14 @@ function SquadDetail({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-3">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-3">
               Specify what additional proof is needed from this member (e.g. clearer photo, timestamp, or video):
             </p>
             <textarea
               value={moreProofRequest.note}
               onChange={(e) => setMoreProofRequest({ ...moreProofRequest, note: e.target.value })}
               placeholder="e.g. Please upload a clearer photo showing today's timestamp..."
-              className="w-full p-3 border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
+              className="w-full p-3 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
               rows={3}
               autoFocus
             />
@@ -702,7 +704,7 @@ function SquadDetail({
                 type="button"
                 onClick={() => setMoreProofRequest(null)}
                 disabled={requestingMoreProof}
-                className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase tracking-wider"
+                className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 text-xs font-bold"
               >
                 Cancel
               </button>
@@ -724,7 +726,7 @@ function SquadDetail({
                     onJoined?.();
                   }
                 }}
-                className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black uppercase tracking-wider disabled:opacity-50"
+                className="w-full sm:w-auto sm:flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold disabled:opacity-50"
               >
                 {requestingMoreProof ? "Sending..." : "Send Request"}
               </button>
@@ -765,13 +767,13 @@ function MemberLogEntry({
 
   return (
     <div
-      className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800/25 fade-in bg-white dark:bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-900/20"
+      className="flex items-center justify-between px-5 py-3.5 fade-in bg-white dark:bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-900/20"
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="flex items-center gap-3">
         {/* Avatar */}
-        <div className="w-7 h-7 bg-zinc-200 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 flex items-center justify-center shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
-          <span className="text-[8px] font-mono font-black text-zinc-950 dark:text-zinc-300 uppercase">
+        <div className="w-7 h-7 bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center">
+          <span className="text-xs font-extrabold text-zinc-950 dark:text-zinc-300">
             {member.user?.username?.substring(0, 2) ?? "??"}
           </span>
         </div>
@@ -782,17 +784,17 @@ function MemberLogEntry({
               @{member.user?.username ?? "unknown"}
             </span>
             {isCurrentUser && (
-              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-400 dark:border-zinc-700">
+              <span className="text-xs font-bold px-1.5 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
                 YOU
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 stake-number font-bold">
+            <span className="text-xs text-zinc-600 dark:text-zinc-400 stake-number font-bold">
               {member.stake_amount > 0 ? `${utilsFormatCurrency(member.stake_amount, region)} staked` : "No financial stake"}
             </span>
             {member.proof_submitted && (
-              <span className="text-[9px] font-mono text-zinc-600 dark:text-zinc-400 flex items-center gap-1 font-bold">
+              <span className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1 font-bold">
                 <Upload className="w-2.5 h-2.5 text-zinc-500" /> Proof submitted
               </span>
             )}
@@ -804,36 +806,36 @@ function MemberLogEntry({
       <div className="flex items-center gap-2">
         {member.proof_submitted && !isConcluded && (
           <div className="flex items-center gap-1.5 mr-2">
-            <span className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-400">
+            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
               {member.votes_received}/{dynamicQuorum}
             </span>
             {isCurrentUser ? (
-              <span className="text-[9px] font-mono text-zinc-500 italic px-1">
+              <span className="text-xs text-zinc-500 italic px-1">
                 Your proof
               </span>
             ) : hasVoted ? (
-              <span className="text-[9px] font-mono font-bold text-zinc-500 px-1.5 py-0.5 border border-zinc-300 dark:border-zinc-800">
+              <span className="text-xs font-bold text-zinc-500 px-1.5 py-0.5">
                 Voted
               </span>
             ) : (
               <>
                 <button
                   onClick={onInspectProof}
-                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center border border-zinc-400 dark:border-zinc-700 hover:border-zinc-950 dark:hover:border-zinc-300 text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors bg-zinc-100 dark:bg-zinc-800"
+                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors bg-zinc-100 dark:bg-zinc-800"
                   title="Inspect proof before voting"
                 >
                   <Eye className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => onVote(member.id, true)}
-                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center border border-zinc-400 dark:border-zinc-700 hover:border-zinc-950 dark:hover:border-zinc-300 text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors bg-zinc-100 dark:bg-zinc-800"
+                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors bg-zinc-100 dark:bg-zinc-800"
                   title="Vote: Approve proof"
                 >
                   <ThumbsUp className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => onVote(member.id, false)}
-                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center border border-zinc-400 dark:border-zinc-700 hover:border-red-600 text-zinc-700 dark:text-zinc-400 hover:text-red-600 transition-colors bg-zinc-100 dark:bg-zinc-800"
+                  className="w-9 h-9 lg:w-8 lg:h-8 flex items-center justify-center text-zinc-700 dark:text-zinc-400 hover:text-red-600 transition-colors bg-zinc-100 dark:bg-zinc-800"
                   title="Vote: Reject proof"
                 >
                   <ThumbsDown className="w-3.5 h-3.5" />
@@ -843,14 +845,14 @@ function MemberLogEntry({
           </div>
         )}
         <span
-          className={`text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 border ${
+          className={`text-xs font-bold px-2 py-0.5 ${
             member.status === "joined"
-              ? "border-zinc-400 dark:border-zinc-700 text-zinc-700 dark:text-zinc-400"
-              : member.status === "completed"
-              ? "border-zinc-800 bg-zinc-950 text-white dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
-              : member.status === "failed"
-              ? "border-red-600 bg-red-600 text-white"
-              : "border-zinc-400 text-zinc-600"
+            ? " text-zinc-700 dark:text-zinc-400"
+            : member.status === "completed"
+            ? " bg-zinc-950 text-white dark:bg-zinc-800 dark:text-zinc-200"
+            : member.status === "failed"
+            ? " bg-red-600 text-white"
+            : " text-zinc-600"
           }`}
         >
           {member.status}

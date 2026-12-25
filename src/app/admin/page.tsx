@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateHouseCut } from "@/lib/utils";
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { createClient } from "@/lib/supabase/client";
@@ -237,15 +238,15 @@ function StatCard({
   sub?: string;
 }) {
   return (
-    <div className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+    <div className="p-4 bg-white dark:bg-zinc-900">
       <div className="flex items-center gap-2 mb-1">
         {icon}
-        <span className="text-[10px] font-mono font-bold uppercase tracking-[0.15em] text-zinc-500">
+        <span className="text-xs font-bold text-zinc-500">
           {label}
         </span>
       </div>
-      <p className={`text-2xl font-black font-mono ${color}`}>{value}</p>
-      {sub && <p className="text-[10px] font-mono text-zinc-500 mt-0.5">{sub}</p>}
+      <p className={`text-2xl font-extrabold ${color}`}>{value}</p>
+      {sub && <p className="text-xs text-zinc-500 mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -255,7 +256,7 @@ function StatCard({
 // ============================================================
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, loading: checkingSession } = useAuth();
   const supabase = createClient();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>("analytics");
@@ -513,7 +514,7 @@ export default function AdminDashboard() {
           totalMoneyLost,
           totalDeposited,
           totalWithdrawn,
-          platformRevenue: Math.round(totalMoneyLost * 0.1 * 100) / 100,
+          platformRevenue: calculateHouseCut(totalMoneyLost),
         });
       }
     }
@@ -578,8 +579,8 @@ export default function AdminDashboard() {
       );
       setFunding((prev) => ({ ...prev, [userId]: false }));
       const username = users.find((u) => u.id === userId)?.username;
-      addAuditEntry("ADD_FUNDS", `@${username}`, `Added $${amount} to wallet`);
-      showToast(`Added $${amount} to user (Demo Mode)`, "success");
+      addAuditEntry("ADD_FUNDS", `@${username}`, `Added ${formatCurrency(amount)} to wallet`);
+      showToast(`Added ${formatCurrency(amount)} to user (Demo Mode)`, "success");
       setFundAmount((prev) => ({ ...prev, [userId]: "" }));
       return;
     }
@@ -593,8 +594,8 @@ export default function AdminDashboard() {
       showToast(error.message, "error");
     } else {
       const username = users.find((u) => u.id === userId)?.username;
-      addAuditEntry("ADD_FUNDS", `@${username}`, `Added $${amount} to wallet`);
-      showToast(`Added $${amount} to user`, "success");
+      addAuditEntry("ADD_FUNDS", `@${username}`, `Added ${formatCurrency(amount)} to wallet`);
+      showToast(`Added ${formatCurrency(amount)} to user`, "success");
       setFundAmount((prev) => ({ ...prev, [userId]: "" }));
       fetchAdminData();
     }
@@ -878,7 +879,19 @@ export default function AdminDashboard() {
   // ============================================================
   // LOADING / UNAUTHORIZED
   // ============================================================
-  if (isAdmin === null || loading) {
+  if (!checkingSession && !user) {
+    return (
+      <main className="min-h-dvh grid place-content-center justify-items-center gap-5 p-6">
+        <Shield className="size-10 text-red-600" />
+        <h1 className="page-title">Admin access</h1>
+        <p className="text-muted">Sign in with an administrator account.</p>
+        <Link href="/auth" className="action">Sign in</Link>
+        <Link href="/" className="font-bold">Back to Oath</Link>
+      </main>
+    );
+  }
+
+  if (checkingSession || isAdmin === null || loading) {
     return (
       <div className="h-screen bg-zinc-50 dark:bg-[#09090b] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-zinc-400" />
@@ -890,15 +903,15 @@ export default function AdminDashboard() {
     return (
       <div className="h-screen bg-zinc-50 dark:bg-[#09090b] flex flex-col items-center justify-center p-4">
         <Shield className="w-16 h-16 text-red-500 mb-4" />
-        <h1 className="text-2xl font-black uppercase text-zinc-950 dark:text-zinc-100">
+        <h1 className="text-2xl font-extrabold text-zinc-950 dark:text-zinc-100">
           Access Denied
         </h1>
-        <p className="text-zinc-500 font-mono mt-2 text-center">
+        <p className="text-zinc-500 mt-2 text-center">
           You are not authorized to view the admin panel.
         </p>
         <Link
           href="/"
-          className="mt-8 px-6 py-2 bg-zinc-950 text-white font-black uppercase text-sm"
+          className="mt-8 px-6 py-2 bg-zinc-950 text-white font-extrabold text-sm"
         >
           Return to Oath
         </Link>
@@ -936,14 +949,14 @@ export default function AdminDashboard() {
   // RENDER
   // ============================================================
   return (
-    <div className="h-screen overflow-y-auto bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-100 font-sans pb-24">
+    <div className="operations h-screen overflow-y-auto bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-100 font-sans pb-24">
       {/* Emergency Pause Banner */}
       {isEmergencyPaused && (
-        <div className="p-4 bg-red-600 text-white font-mono flex items-center justify-between">
+        <div className="p-4 bg-red-600 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 animate-pulse" />
             <div>
-              <span className="font-black text-sm uppercase tracking-wider block">
+              <span className="font-extrabold text-sm block">
                 EMERGENCY SYSTEM HALT ACTIVE
               </span>
               <span className="text-xs text-red-100">
@@ -954,7 +967,7 @@ export default function AdminDashboard() {
           </div>
           <button
             onClick={toggleEmergencyPause}
-            className="px-4 py-2 bg-white text-red-700 text-xs font-black uppercase tracking-widest hover:bg-zinc-100 transition-colors shrink-0"
+            className="px-4 py-2 bg-white text-red-700 text-xs font-extrabold hover:bg-zinc-100 transition-colors shrink-0"
           >
             Resume Platform
           </button>
@@ -963,7 +976,7 @@ export default function AdminDashboard() {
 
       <div className="max-w-7xl mx-auto p-6 space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b-2 border-zinc-950 dark:border-zinc-800 flex-wrap gap-4">
+        <div className="flex items-center justify-between pb-4 flex-wrap gap-4">
           <div className="flex items-center gap-4">
             <Link
               href="/"
@@ -972,11 +985,11 @@ export default function AdminDashboard() {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div>
-              <h1 className="text-3xl font-black uppercase tracking-tight flex items-center gap-2">
+              <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-2">
                 <Shield className="w-6 h-6 text-red-600" />
-                God Mode
+                Admin
               </h1>
-              <p className="text-xs font-mono text-zinc-500">
+              <p className="text-xs text-zinc-500">
                 {user?.email || "admin@oath.app"}
               </p>
             </div>
@@ -984,10 +997,10 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3">
             <button
               onClick={toggleEmergencyPause}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-mono font-black uppercase tracking-wider border-2 transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-extrabold transition-all ${
                 isEmergencyPaused
-                  ? "border-red-600 bg-red-600 text-white"
-                  : "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
+                ? " bg-red-600 text-white"
+                : " text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
               }`}
             >
               <Power className="w-3.5 h-3.5" />
@@ -995,7 +1008,7 @@ export default function AdminDashboard() {
             </button>
             <button
               onClick={fetchAdminData}
-              className="flex items-center gap-1.5 px-4 py-2 bg-zinc-200 dark:bg-zinc-800 text-xs font-bold uppercase hover:bg-zinc-300 dark:hover:bg-zinc-700 transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 bg-zinc-200 dark:bg-zinc-800 text-xs font-bold hover:bg-zinc-300 dark:hover:bg-zinc-700 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Refresh
@@ -1004,21 +1017,21 @@ export default function AdminDashboard() {
         </div>
 
         {/* Tab Bar */}
-        <div className="flex flex-wrap gap-1 border-b-2 border-zinc-200 dark:border-zinc-800 pb-1">
+        <div className="flex flex-wrap gap-1 pb-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 text-[11px] font-mono font-bold uppercase tracking-wider transition-all border-b-2 -mb-[3px] ${
+              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold transition-all -mb-[3px] ${
                 activeTab === tab.id
-                  ? "border-red-600 text-red-600"
-                  : "border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                ? " text-red-600"
+                : " text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
               }`}
             >
               {tab.icon}
               {tab.label}
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="ml-1 px-1.5 py-0.5 text-[9px] bg-zinc-200 dark:bg-zinc-800 rounded-full font-bold">
+                <span className="ml-1 px-1.5 py-0.5 text-xs bg-zinc-200 dark:bg-zinc-800 rounded-full font-bold">
                   {tab.badge}
                 </span>
               )}
@@ -1054,7 +1067,7 @@ export default function AdminDashboard() {
               <StatCard
                 icon={<DollarSign className="w-4 h-4 text-green-500" />}
                 label="Escrow Locked"
-                value={`$${stats.totalEscrowLocked.toLocaleString()}`}
+                value={formatCurrency(stats.totalEscrowLocked)}
                 color="text-amber-600"
                 sub="Currently held"
               />
@@ -1064,26 +1077,26 @@ export default function AdminDashboard() {
               <StatCard
                 icon={<Skull className="w-4 h-4 text-red-500" />}
                 label="Total Burned"
-                value={`$${stats.totalMoneyLost.toLocaleString()}`}
+                value={formatCurrency(stats.totalMoneyLost)}
                 color="text-red-600"
                 sub="Lifetime user losses"
               />
               <StatCard
                 icon={<Flame className="w-4 h-4 text-orange-500" />}
                 label="Platform Revenue"
-                value={`$${stats.platformRevenue.toLocaleString()}`}
+                value={formatCurrency(stats.platformRevenue)}
                 color="text-orange-600"
                 sub="10% house cut estimate"
               />
               <StatCard
                 icon={<Plus className="w-4 h-4 text-green-500" />}
                 label="Total Deposited"
-                value={`$${stats.totalDeposited.toLocaleString()}`}
+                value={formatCurrency(stats.totalDeposited)}
               />
               <StatCard
                 icon={<Minus className="w-4 h-4 text-blue-500" />}
                 label="Total Withdrawn"
-                value={`$${stats.totalWithdrawn.toLocaleString()}`}
+                value={formatCurrency(stats.totalWithdrawn)}
               />
             </div>
 
@@ -1091,12 +1104,12 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-black uppercase border-l-4 border-blue-600 pl-3">
+                  <h3 className="text-sm font-extrabold pl-3">
                     Recent Withdrawals
                   </h3>
                   <button
                     onClick={() => setActiveTab("withdrawals")}
-                    className="text-[11px] font-mono font-bold uppercase text-blue-600 hover:underline flex items-center gap-1"
+                    className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
                   >
                     View All ({withdrawals.length})
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1104,7 +1117,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {withdrawals.length === 0 ? (
-                    <p className="text-xs font-mono text-zinc-500">No requests found.</p>
+                    <p className="text-xs text-zinc-500">No requests found.</p>
                   ) : (
                     withdrawals.slice(0, 10).map((tx) => {
                       const status = tx.status || "pending";
@@ -1112,7 +1125,7 @@ export default function AdminDashboard() {
                         <div
                           key={tx.id}
                           onClick={() => setActiveTab("withdrawals")}
-                          className="p-3 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex justify-between items-center cursor-pointer hover:border-blue-600 transition-colors"
+                          className="p-3 bg-white dark:bg-zinc-900 flex justify-between items-center cursor-pointer transition-colors"
                         >
                           <div>
                             <div className="flex items-center gap-2">
@@ -1120,26 +1133,26 @@ export default function AdminDashboard() {
                                 @{tx.wallets?.profiles?.username || "unknown"}
                               </p>
                               <span
-                                className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 border ${
+                                className={`text-xs font-bold px-1.5 py-0.5 ${
                                   status === "pending"
-                                    ? "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/20"
-                                    : status === "completed"
-                                    ? "border-emerald-600 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20"
-                                    : "border-red-600 text-red-600 bg-red-50 dark:bg-red-950/20"
+                                  ? " text-amber-600 bg-amber-50 dark:bg-amber-950/20"
+                                  : status === "completed"
+                                  ? " text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20"
+                                  : " text-red-600 bg-red-50 dark:bg-red-950/20"
                                 }`}
                               >
                                 {status}
                               </span>
                             </div>
-                            <p className="text-[10px] font-mono text-zinc-500 line-clamp-1">
+                            <p className="text-xs text-zinc-500 line-clamp-1">
                               {tx.description}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm font-black text-red-500">
+                            <p className="text-sm font-extrabold text-red-500">
                               {formatCurrency(tx.amount, "global")}
                             </p>
-                            <p className="text-[10px] font-mono text-zinc-400">
+                            <p className="text-xs text-zinc-400">
                               {formatRelativeTime(tx.created_at)}
                             </p>
                           </div>
@@ -1150,24 +1163,24 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div>
-                <h3 className="text-sm font-black uppercase border-l-4 border-amber-500 pl-3 mb-3">
+                <h3 className="text-sm font-extrabold pl-3 mb-3">
                   User Feedback
                 </h3>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {feedbacks.length === 0 ? (
-                    <p className="text-xs font-mono text-zinc-500">No feedback yet.</p>
+                    <p className="text-xs text-zinc-500">No feedback yet.</p>
                   ) : (
                     feedbacks.slice(0, 10).map((fb) => (
                       <div
                         key={fb.id}
-                        className="p-3 border-2 border-zinc-950 dark:border-zinc-800 bg-amber-50 dark:bg-amber-950/10"
+                        className="p-3 bg-amber-50 dark:bg-amber-950/10"
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <Mail className="w-3 h-3 text-amber-600" />
-                          <span className="text-[10px] font-bold">
+                          <span className="text-xs font-bold">
                             @{fb.user?.username || "Unknown"}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-500 ml-auto">
+                          <span className="text-xs text-zinc-500 ml-auto">
                             {formatRelativeTime(fb.created_at)}
                           </span>
                         </div>
@@ -1188,44 +1201,44 @@ export default function AdminDashboard() {
         {/* ============================================================ */}
         {activeTab === "vault" && (
           <div className="space-y-6 fade-in">
-            <div className="border-2 border-zinc-950 dark:border-zinc-800 bg-zinc-950 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
-              <h2 className="text-xl font-black uppercase tracking-widest flex items-center gap-2 mb-2">
+            <div className="bg-zinc-950 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 p-6">
+              <h2 className="text-xl font-extrabold flex items-center gap-2 mb-2">
                 <DollarSign className="w-6 h-6" /> Platform Finances
               </h2>
-              <p className="text-sm font-mono opacity-80 mb-6 uppercase">Real-time ledger transparency.</p>
+              <p className="text-sm opacity-80 mb-6">Real-time ledger transparency.</p>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-zinc-900 dark:bg-zinc-200 border border-zinc-800 dark:border-zinc-300 p-4">
-                  <p className="text-xs font-mono opacity-70 uppercase mb-1">Total TVL (Escrow)</p>
-                  <p className="text-2xl font-black">${stats.totalEscrowLocked.toLocaleString()}</p>
-                  <p className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mt-2 uppercase">Not ours (Holded)</p>
+                <div className="bg-zinc-900 dark:bg-zinc-200 p-4">
+                  <p className="text-xs opacity-70 mb-1">Total TVL (Escrow)</p>
+                  <p className="text-2xl font-extrabold">{formatCurrency(stats.totalEscrowLocked)}</p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2">Not ours (Holded)</p>
                 </div>
-                <div className="bg-zinc-900 dark:bg-zinc-200 border border-zinc-800 dark:border-zinc-300 p-4">
-                  <p className="text-xs font-mono opacity-70 uppercase mb-1">Liquid Float</p>
-                  <p className="text-2xl font-black text-blue-400 dark:text-blue-600">${(stats.totalEscrowLocked * 0.1).toLocaleString()}</p>
-                  <p className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mt-2 uppercase">10% of TVL (Usable)</p>
+                <div className="bg-zinc-900 dark:bg-zinc-200 p-4">
+                  <p className="text-xs opacity-70 mb-1">Liquid Float</p>
+                  <p className="text-2xl font-extrabold text-blue-400 dark:text-blue-600">{formatCurrency((stats.totalEscrowLocked * 0.1))}</p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2">10% of TVL (Usable)</p>
                 </div>
-                <div className="bg-zinc-900 dark:bg-zinc-200 border border-zinc-800 dark:border-zinc-300 p-4">
-                  <p className="text-xs font-mono opacity-70 uppercase mb-1">Pure Profit</p>
-                  <p className="text-2xl font-black text-green-400 dark:text-green-600">${stats.totalMoneyLost.toLocaleString()}</p>
-                  <p className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mt-2 uppercase">Total Money Lost</p>
+                <div className="bg-zinc-900 dark:bg-zinc-200 p-4">
+                  <p className="text-xs opacity-70 mb-1">Pure Profit</p>
+                  <p className="text-2xl font-extrabold text-green-400 dark:text-green-600">{formatCurrency(stats.totalMoneyLost)}</p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2">Total Money Lost</p>
                 </div>
-                <div className="bg-zinc-900 dark:bg-zinc-200 border border-zinc-800 dark:border-zinc-300 p-4">
-                  <p className="text-xs font-mono opacity-70 uppercase mb-1">Total Balances</p>
-                  <p className="text-2xl font-black">${(stats.totalDeposited - stats.totalWithdrawn - stats.totalEscrowLocked).toLocaleString()}</p>
-                  <p className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mt-2 uppercase">Free cash in wallets</p>
+                <div className="bg-zinc-900 dark:bg-zinc-200 p-4">
+                  <p className="text-xs opacity-70 mb-1">Total Balances</p>
+                  <p className="text-2xl font-extrabold">{formatCurrency((stats.totalDeposited - stats.totalWithdrawn - stats.totalEscrowLocked))}</p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2">Free cash in wallets</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="border-2 border-zinc-950 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-900/50">
-                <h3 className="text-sm font-black uppercase mb-2">Total Deposited</h3>
-                <p className="text-xl font-mono">${stats.totalDeposited.toLocaleString()}</p>
+              <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50">
+                <h3 className="text-sm font-extrabold mb-2">Total Deposited</h3>
+                <p className="text-xl">{formatCurrency(stats.totalDeposited)}</p>
               </div>
-              <div className="border-2 border-zinc-950 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-900/50">
-                <h3 className="text-sm font-black uppercase mb-2">Total Withdrawn</h3>
-                <p className="text-xl font-mono">${stats.totalWithdrawn.toLocaleString()}</p>
+              <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50">
+                <h3 className="text-sm font-extrabold mb-2">Total Withdrawn</h3>
+                <p className="text-xl">{formatCurrency(stats.totalWithdrawn)}</p>
               </div>
             </div>
           </div>
@@ -1243,7 +1256,7 @@ export default function AdminDashboard() {
                 placeholder="Search by username or user ID..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-mono"
+                className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-zinc-900 text-sm"
               />
             </div>
 
@@ -1257,11 +1270,11 @@ export default function AdminDashboard() {
                 return (
                   <div
                     key={u.id}
-                    className={`border-2 ${
+                    className={` ${
                       isBlocked
-                        ? "border-red-600 bg-red-50 dark:bg-red-950/20"
-                        : "border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900"
-                    } shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none`}
+                      ? " bg-red-50 dark:bg-red-950/20"
+                      : " bg-white dark:bg-zinc-900"
+                    } `}
                   >
                     {/* Main row */}
                     <div className="p-4 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
@@ -1269,19 +1282,19 @@ export default function AdminDashboard() {
                         className="flex items-center gap-3 cursor-pointer flex-1"
                         onClick={() => setExpandedUser(isExpanded ? null : u.id)}
                       >
-                        <div className="w-10 h-10 bg-zinc-200 dark:bg-zinc-800 rounded-full flex items-center justify-center font-bold font-mono shrink-0">
+                        <div className="w-10 h-10 bg-zinc-200 dark:bg-zinc-800 rounded-full flex items-center justify-center font-bold shrink-0">
                           {u.username?.substring(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-black text-sm flex items-center gap-2">
+                          <p className="font-extrabold text-sm flex items-center gap-2">
                             @{u.username}
                             {isBlocked && (
-                              <span className="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-mono">
+                              <span className="text-xs bg-red-600 text-white px-1.5 py-0.5 rounded">
                                 BLOCKED
                               </span>
                             )}
                           </p>
-                          <p className="text-[10px] font-mono text-zinc-500 truncate">{u.id}</p>
+                          <p className="text-xs text-zinc-500 truncate">{u.id}</p>
                           <p className="text-xs font-bold text-green-600 dark:text-green-500 mt-0.5">
                             Balance: {formatCurrency(balance, "global")}
                           </p>
@@ -1301,12 +1314,12 @@ export default function AdminDashboard() {
                           onChange={(e) =>
                             setFundAmount((prev) => ({ ...prev, [u.id]: e.target.value }))
                           }
-                          className="w-20 px-2 py-1.5 text-xs border-2 border-zinc-950 dark:border-zinc-700 bg-transparent"
+                          className="w-20 px-2 py-1.5 text-xs bg-transparent"
                         />
                         <button
                           onClick={() => handleAddFunds(u.id)}
                           disabled={funding[u.id]}
-                          className="px-3 py-1.5 bg-green-600 text-white text-[10px] font-bold uppercase hover:bg-green-700 disabled:opacity-50 flex items-center gap-1"
+                          className="px-3 py-1.5 bg-green-600 text-white text-xs font-bold hover:bg-green-700 disabled:opacity-50 flex items-center gap-1"
                         >
                           {funding[u.id] ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
@@ -1318,10 +1331,10 @@ export default function AdminDashboard() {
                         <button
                           onClick={() => handleToggleBlock(u.id, Boolean(isBlocked))}
                           disabled={blocking[u.id]}
-                          className={`px-3 py-1.5 text-white text-[10px] font-bold uppercase disabled:opacity-50 flex items-center gap-1 ${
+                          className={`px-3 py-1.5 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-1 ${
                             isBlocked
-                              ? "bg-zinc-600 hover:bg-zinc-700"
-                              : "bg-red-600 hover:bg-red-700"
+                            ? "bg-zinc-600 hover:bg-zinc-700"
+                            : "bg-red-600 hover:bg-red-700"
                           }`}
                         >
                           {blocking[u.id] ? (
@@ -1338,23 +1351,23 @@ export default function AdminDashboard() {
 
                     {/* Expanded user deep-dive */}
                     {isExpanded && (
-                      <div className="border-t-2 border-zinc-200 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-950/50 space-y-3">
+                      <div className="p-4 bg-zinc-50 dark:bg-zinc-950/50 space-y-3">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Created</p>
-                            <p className="text-sm font-black">{u.oaths_created ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Created</p>
+                            <p className="text-sm font-extrabold">{u.oaths_created ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Completed</p>
-                            <p className="text-sm font-black text-emerald-600">{u.oaths_completed ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Completed</p>
+                            <p className="text-sm font-extrabold text-emerald-600">{u.oaths_completed ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Failed</p>
-                            <p className="text-sm font-black text-red-600">{u.oaths_failed ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Failed</p>
+                            <p className="text-sm font-extrabold text-red-600">{u.oaths_failed ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Win Rate</p>
-                            <p className="text-sm font-black">
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Win Rate</p>
+                            <p className="text-sm font-extrabold">
                               {(u.oaths_completed ?? 0) + (u.oaths_failed ?? 0) > 0
                                 ? `${Math.round(
                                     ((u.oaths_completed ?? 0) /
@@ -1366,26 +1379,26 @@ export default function AdminDashboard() {
                           </div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Total Staked</p>
-                            <p className="text-sm font-black">${u.total_staked ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Total Staked</p>
+                            <p className="text-sm font-extrabold">${u.total_staked ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Total Won</p>
-                            <p className="text-sm font-black text-emerald-600">${u.total_won ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Total Won</p>
+                            <p className="text-sm font-extrabold text-emerald-600">${u.total_won ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Total Lost</p>
-                            <p className="text-sm font-black text-red-600">${u.total_lost ?? 0}</p>
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Total Lost</p>
+                            <p className="text-sm font-extrabold text-red-600">${u.total_lost ?? 0}</p>
                           </div>
-                          <div className="text-center p-2 border border-zinc-300 dark:border-zinc-700">
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">Escrow</p>
-                            <p className="text-sm font-black text-amber-600">
+                          <div className="text-center p-2">
+                            <p className="text-xs text-zinc-500">Escrow</p>
+                            <p className="text-sm font-extrabold text-amber-600">
                               ${wallet?.escrow_locked ?? 0}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-500">
+                        <div className="flex items-center gap-2 text-xs text-zinc-500">
                           <span>Joined: {u.created_at ? new Date(u.created_at).toLocaleDateString() : "Unknown"}</span>
                           <span>•</span>
                           <span>Deposited: ${wallet?.total_deposited ?? 0}</span>
@@ -1414,13 +1427,13 @@ export default function AdminDashboard() {
                   placeholder="Search oath statement, ID, or creator..."
                   value={oathSearch}
                   onChange={(e) => setOathSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-mono"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-zinc-900 text-sm"
                 />
               </div>
               <select
                 value={oathStatusFilter}
                 onChange={(e) => setOathStatusFilter(e.target.value)}
-                className="px-3 py-2.5 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-mono font-bold uppercase"
+                className="px-3 py-2.5 bg-white dark:bg-zinc-900 text-xs font-bold"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -1432,7 +1445,7 @@ export default function AdminDashboard() {
               </select>
             </div>
 
-            <p className="text-xs font-mono text-zinc-500">
+            <p className="text-xs text-zinc-500">
               Showing {filteredOaths.length} of {allOaths.length} oaths
             </p>
 
@@ -1451,7 +1464,7 @@ export default function AdminDashboard() {
                 return (
                   <div
                     key={oath.id}
-                    className="border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    className="bg-white dark:bg-zinc-900"
                   >
                     <div
                       className="p-4 cursor-pointer flex items-start gap-3"
@@ -1460,23 +1473,23 @@ export default function AdminDashboard() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span
-                            className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 border ${
+                            className={`text-xs font-extrabold px-2 py-0.5 ${
                               statusColor[oath.status] || statusColor.cancelled
                             }`}
                           >
                             {oath.status}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-500 uppercase">
+                          <span className="text-xs text-zinc-500">
                             {oath.oath_type}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-400">
+                          <span className="text-xs text-zinc-400">
                             {oath.verification_method}
                           </span>
                         </div>
-                        <p className="text-sm font-black truncate">
+                        <p className="text-sm font-extrabold truncate">
                           &ldquo;{oath.oath_statement}&rdquo;
                         </p>
-                        <p className="text-[10px] font-mono text-zinc-500 mt-1">
+                        <p className="text-xs text-zinc-500 mt-1">
                           Creator: @{oath.creator?.username || "unknown"} · Stake: $
                           {oath.stake_amount} · Deadline:{" "}
                           {new Date(oath.deadline).toLocaleDateString()}
@@ -1490,11 +1503,11 @@ export default function AdminDashboard() {
                     </div>
 
                     {isExpanded && (
-                      <div className="border-t-2 border-zinc-200 dark:border-zinc-800 p-4 bg-zinc-50 dark:bg-zinc-950/50 space-y-4">
+                      <div className="p-4 bg-zinc-50 dark:bg-zinc-950/50 space-y-4">
                         {/* ID */}
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono text-zinc-500">ID:</span>
-                          <code className="text-[10px] font-mono bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
+                          <span className="text-xs text-zinc-500">ID:</span>
+                          <code className="text-xs bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
                             {oath.id}
                           </code>
                           <button
@@ -1511,22 +1524,22 @@ export default function AdminDashboard() {
                         {/* Members */}
                         {oath.members && oath.members.length > 0 && (
                           <div>
-                            <p className="text-[10px] font-mono font-bold text-zinc-500 uppercase mb-1">
+                            <p className="text-xs font-bold text-zinc-500 mb-1">
                               Members ({oath.members.length})
                             </p>
                             <div className="space-y-1">
                               {oath.members.map((m, i: number) => (
                                 <div
                                   key={i}
-                                  className="flex items-center gap-2 text-xs font-mono"
+                                  className="flex items-center gap-2 text-xs"
                                 >
                                   <span
                                     className={`w-2 h-2 rounded-full ${
                                       m.status === "completed"
-                                        ? "bg-emerald-500"
-                                        : m.status === "failed"
-                                        ? "bg-red-500"
-                                        : "bg-amber-500"
+                                      ? "bg-emerald-500"
+                                      : m.status === "failed"
+                                      ? "bg-red-500"
+                                      : "bg-amber-500"
                                     }`}
                                   />
                                   <span>@{m.user?.username || m.user_id}</span>
@@ -1539,7 +1552,7 @@ export default function AdminDashboard() {
 
                         {/* Opponent */}
                         {oath.opponent && (
-                          <p className="text-xs font-mono">
+                          <p className="text-xs">
                             <span className="text-zinc-500">Opponent: </span>
                             <span className="font-bold">@{oath.opponent.username}</span>
                           </p>
@@ -1547,26 +1560,26 @@ export default function AdminDashboard() {
 
                         {/* Proofs */}
                         <div>
-                          <p className="text-[10px] font-mono font-bold text-zinc-500 uppercase mb-1">
+                          <p className="text-xs font-bold text-zinc-500 mb-1">
                             Proofs ({oath.proofs?.length || 0})
                           </p>
                           {(oath.proofs?.length || 0) === 0 ? (
-                            <p className="text-[10px] font-mono text-zinc-400 italic">
+                            <p className="text-xs text-zinc-400 italic">
                               No proofs submitted yet
                             </p>
                           ) : (
                             (oath.proofs ?? []).map((p, i: number) => (
                               <div
                                 key={i}
-                                className="flex items-center gap-2 text-xs font-mono"
+                                className="flex items-center gap-2 text-xs"
                               >
                                 <span
                                   className={`w-2 h-2 rounded-full ${
                                     p.status === "verified"
-                                      ? "bg-emerald-500"
-                                      : p.status === "rejected"
-                                      ? "bg-red-500"
-                                      : "bg-amber-500"
+                                    ? "bg-emerald-500"
+                                    : p.status === "rejected"
+                                    ? "bg-red-500"
+                                    : "bg-amber-500"
                                   }`}
                                 />
                                 <span>{p.proof_type}</span>
@@ -1583,17 +1596,17 @@ export default function AdminDashboard() {
                         {(oath.status === "active" ||
                           oath.status === "disputed" ||
                           oath.status === "pending") && (
-                          <div className="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                          <div className="flex items-center gap-2 pt-2">
                             <button
                               onClick={() => handleForceSettle(oath.id, "completed")}
-                              className="flex-1 py-2 bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider hover:bg-emerald-700 flex items-center justify-center gap-1"
+                              className="flex-1 py-2 bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 flex items-center justify-center gap-1"
                             >
                               <CheckCircle className="w-3 h-3" />
                               Force Complete
                             </button>
                             <button
                               onClick={() => handleForceSettle(oath.id, "failed")}
-                              className="flex-1 py-2 bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider hover:bg-red-700 flex items-center justify-center gap-1"
+                              className="flex-1 py-2 bg-red-600 text-white text-xs font-bold hover:bg-red-700 flex items-center justify-center gap-1"
                             >
                               <XCircle className="w-3 h-3" />
                               Force Fail
@@ -1617,19 +1630,19 @@ export default function AdminDashboard() {
             {/* Header & KPI Summary */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-black uppercase border-l-4 border-blue-600 pl-3 flex items-center gap-2">
+                <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
                   <ArrowUpRight className="w-5 h-5 text-blue-600" />
                   Withdrawal Requests & Payouts
                 </h2>
-                <p className="text-xs font-mono text-zinc-500 mt-1">
+                <p className="text-xs text-zinc-500 mt-1">
                   Manage member payout requests, copy UPI/PayPal payment addresses, and approve or refund.
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30 px-2.5 py-1 uppercase">
+                <span className="text-xs font-bold bg-amber-500/10 text-amber-600 px-2.5 py-1">
                   {withdrawals.filter((w) => (w.status || "pending") === "pending").length} Pending
                 </span>
-                <span className="text-xs font-mono font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 px-2.5 py-1 uppercase">
+                <span className="text-xs font-bold bg-emerald-500/10 text-emerald-600 px-2.5 py-1">
                   {withdrawals.filter((w) => w.status === "completed").length} Processed
                 </span>
               </div>
@@ -1687,10 +1700,10 @@ export default function AdminDashboard() {
                   placeholder="Search by username, UPI ID, destination, or transaction ID..."
                   value={withdrawalSearch}
                   onChange={(e) => setWithdrawalSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-mono"
+                  className="w-full pl-10 pr-4 py-2 bg-white dark:bg-zinc-900 text-xs"
                 />
               </div>
-              <div className="flex items-center gap-1 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-0.5">
+              <div className="flex items-center gap-1 bg-white dark:bg-zinc-900 p-0.5">
                 {(["all", "pending", "completed", "rejected"] as const).map((tab) => {
                   const count =
                     tab === "all"
@@ -1700,10 +1713,10 @@ export default function AdminDashboard() {
                     <button
                       key={tab}
                       onClick={() => setWithdrawalStatusFilter(tab)}
-                      className={`px-3 py-1 text-[10px] font-mono font-bold uppercase transition-all ${
+                      className={`px-3 py-1 text-xs font-bold transition-all ${
                         withdrawalStatusFilter === tab
-                          ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950"
-                          : "text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-100"
+                        ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950"
+                        : "text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-100"
                       }`}
                     >
                       {tab} ({count})
@@ -1728,7 +1741,7 @@ export default function AdminDashboard() {
 
               if (filteredWithdrawals.length === 0) {
                 return (
-                  <div className="p-8 border-2 border-dashed border-zinc-300 dark:border-zinc-700 text-center font-mono text-xs text-zinc-500">
+                  <div className="p-8 border-dashed text-center text-xs text-zinc-500">
                     No withdrawal requests match current filter.
                   </div>
                 );
@@ -1754,30 +1767,30 @@ export default function AdminDashboard() {
                     return (
                       <div
                         key={tx.id}
-                        className={`border-2 ${
+                        className={` ${
                           status === "pending"
-                            ? "border-amber-500 bg-white dark:bg-zinc-900"
-                            : status === "completed"
-                            ? "border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900"
-                            : "border-red-600/40 bg-zinc-50 dark:bg-zinc-950/40"
-                        } shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none p-5 space-y-4`}
+                          ? " bg-white dark:bg-zinc-900"
+                          : status === "completed"
+                          ? " bg-white dark:bg-zinc-900"
+                          : " bg-zinc-50 dark:bg-zinc-950/40"
+                        } p-5 space-y-4`}
                       >
                         {/* Top bar */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 bg-zinc-200 dark:bg-zinc-800 rounded-full flex items-center justify-center font-bold font-mono text-xs shrink-0">
+                            <div className="w-9 h-9 bg-zinc-200 dark:bg-zinc-800 rounded-full flex items-center justify-center font-bold text-xs shrink-0">
                               {username.substring(0, 2).toUpperCase()}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <p className="font-black text-sm">@{username}</p>
+                                <p className="font-extrabold text-sm">@{username}</p>
                                 <span
-                                  className={`text-[9px] font-mono font-black uppercase px-2 py-0.5 border ${
+                                  className={`text-xs font-extrabold px-2 py-0.5 ${
                                     status === "pending"
-                                      ? "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/20"
-                                      : status === "completed"
-                                      ? "border-emerald-600 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20"
-                                      : "border-red-600 text-red-600 bg-red-50 dark:bg-red-950/20"
+                                    ? " text-amber-600 bg-amber-50 dark:bg-amber-950/20"
+                                    : status === "completed"
+                                    ? " text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20"
+                                    : " text-red-600 bg-red-50 dark:bg-red-950/20"
                                   }`}
                                 >
                                   {status === "pending"
@@ -1787,29 +1800,29 @@ export default function AdminDashboard() {
                                     : "Rejected & Refunded"}
                                 </span>
                               </div>
-                              <p className="text-[10px] font-mono text-zinc-500">
+                              <p className="text-xs text-zinc-500">
                                 Tx: {tx.id} • {formatRelativeTime(tx.created_at)} ({new Date(tx.created_at).toLocaleString()})
                               </p>
                             </div>
                           </div>
                           <div className="text-left sm:text-right">
-                            <p className="text-2xl font-black text-red-500 font-mono">
+                            <p className="text-2xl font-extrabold text-red-500">
                               {formatCurrency(tx.amount, "global")}
                             </p>
-                            <p className="text-[10px] font-mono text-zinc-500 uppercase">
+                            <p className="text-xs text-zinc-500">
                               Requested Payout Amount
                             </p>
                           </div>
                         </div>
 
                         {/* Payment Destination Details */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-zinc-50 dark:bg-zinc-950/60 p-3 border border-zinc-200 dark:border-zinc-800">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-zinc-50 dark:bg-zinc-950/60 p-3">
                           <div>
-                            <span className="text-[10px] font-mono font-bold uppercase text-zinc-500 block mb-1">
+                            <span className="text-xs font-bold text-zinc-500 block mb-1">
                               Payout Destination (UPI / PayPal)
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100 select-all">
+                              <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100 select-all">
                                 {destinationRaw}
                               </span>
                               <button
@@ -1820,7 +1833,7 @@ export default function AdminDashboard() {
                                   showToast(`Copied "${destinationToCopy}" to clipboard`, "info");
                                 }}
                                 title="Copy address to clipboard"
-                                className="px-2 py-1 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-[10px] font-mono font-bold uppercase flex items-center gap-1 transition-colors"
+                                className="px-2 py-1 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-bold flex items-center gap-1 transition-colors"
                               >
                                 {copiedTxId === tx.id ? (
                                   <>
@@ -1838,13 +1851,13 @@ export default function AdminDashboard() {
                           </div>
 
                           <div>
-                            <span className="text-[10px] font-mono font-bold uppercase text-zinc-500 block mb-1">
+                            <span className="text-xs font-bold text-zinc-500 block mb-1">
                               User Ledger Info
                             </span>
-                            <p className="text-xs font-mono text-zinc-700 dark:text-zinc-300">
-                              User ID: <code className="text-[10px] bg-zinc-200 dark:bg-zinc-800 px-1 py-0.5">{tx.wallets?.user_id || "N/A"}</code>
+                            <p className="text-xs text-zinc-700 dark:text-zinc-300">
+                              User ID: <code className="text-xs bg-zinc-200 dark:bg-zinc-800 px-1 py-0.5">{tx.wallets?.user_id || "N/A"}</code>
                             </p>
-                            <p className="text-xs font-mono text-zinc-500 mt-0.5">
+                            <p className="text-xs text-zinc-500 mt-0.5">
                               Raw Description: {tx.description}
                             </p>
                           </div>
@@ -1852,16 +1865,16 @@ export default function AdminDashboard() {
 
                         {/* Inline Rejection Box */}
                         {isRejectingModalOpen && (
-                          <div className="p-4 border-2 border-red-600 bg-red-50 dark:bg-red-950/20 space-y-3">
-                            <p className="text-xs font-black uppercase text-red-600 flex items-center gap-1">
+                          <div className="p-4 bg-red-50 dark:bg-red-950/20 space-y-3">
+                            <p className="text-xs font-extrabold text-red-600 flex items-center gap-1">
                               <AlertTriangle className="w-4 h-4" />
                               Reject Payout & Refund User Wallet
                             </p>
-                            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
                               Rejecting this withdrawal will immediately refund {formatCurrency(tx.amount, "global")} back to @{username}&apos;s wallet balance and send an automated in-app alert.
                             </p>
                             <div>
-                              <label className="text-[10px] font-mono font-bold uppercase text-zinc-500 block mb-1">
+                              <label className="text-xs font-bold text-zinc-500 block mb-1">
                                 Rejection Reason:
                               </label>
                               <input
@@ -1869,14 +1882,14 @@ export default function AdminDashboard() {
                                 placeholder="e.g. Invalid UPI ID / Name mismatch / Bank returned payment"
                                 value={rejectReasonInput}
                                 onChange={(e) => setRejectReasonInput(e.target.value)}
-                                className="w-full px-3 py-2 border-2 border-zinc-950 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono"
+                                className="w-full px-3 py-2 bg-white dark:bg-zinc-900 text-xs"
                               />
                             </div>
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={() => handleRejectWithdrawal(tx.id)}
                                 disabled={isProcessing}
-                                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 flex items-center gap-1.5"
+                                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold disabled:opacity-50 flex items-center gap-1.5"
                               >
                                 {isProcessing ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1890,7 +1903,7 @@ export default function AdminDashboard() {
                                   setRejectingTxId(null);
                                   setRejectReasonInput("");
                                 }}
-                                className="px-4 py-2 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-bold uppercase hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                                className="px-4 py-2 text-xs font-bold hover:bg-zinc-200 dark:hover:bg-zinc-800"
                               >
                                 Cancel
                               </button>
@@ -1905,7 +1918,7 @@ export default function AdminDashboard() {
                               <button
                                 onClick={() => handleProcessWithdrawal(tx.id)}
                                 disabled={isProcessing}
-                                className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-1.5"
+                                className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-50 flex items-center justify-center gap-1.5"
                               >
                                 {isProcessing ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1920,19 +1933,19 @@ export default function AdminDashboard() {
                                   setRejectReasonInput("Invalid UPI ID / Payout address not reachable");
                                 }}
                                 disabled={isProcessing}
-                                className="flex-1 sm:flex-none px-4 py-2 border-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-black uppercase tracking-wider disabled:opacity-50 flex items-center justify-center gap-1.5"
+                                className="flex-1 sm:flex-none px-4 py-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-extrabold disabled:opacity-50 flex items-center justify-center gap-1.5"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                                 Reject & Refund
                               </button>
                             </div>
                           ) : status === "completed" ? (
-                            <div className="flex items-center gap-2 text-xs font-mono text-emerald-600 font-bold">
+                            <div className="flex items-center gap-2 text-xs text-emerald-600 font-bold">
                               <CheckCircle className="w-4 h-4" />
                               <span>Payout finalized and recorded in platform ledger.</span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-2 text-xs font-mono text-red-600 font-bold">
+                            <div className="flex items-center gap-2 text-xs text-red-600 font-bold">
                               <XCircle className="w-4 h-4" />
                               <span>Withdrawal rejected and funds restored to user wallet.</span>
                             </div>
@@ -1953,11 +1966,11 @@ export default function AdminDashboard() {
         {activeTab === "disputes" && (
           <div className="space-y-4 fade-in">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black uppercase border-l-4 border-amber-500 pl-3 flex items-center gap-2">
+              <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
                 <Scale className="w-5 h-5 text-amber-500" />
                 Dispute Resolution Panel
               </h2>
-              <span className="text-xs font-mono text-zinc-500 font-bold">
+              <span className="text-xs text-zinc-500 font-bold">
                 {disputes.filter((d) => d.status === "disputed").length} unresolved
               </span>
             </div>
@@ -1966,60 +1979,60 @@ export default function AdminDashboard() {
               {disputes.map((dispute) => (
                 <div
                   key={dispute.id}
-                  className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex flex-col justify-between"
+                  className="p-4 bg-white dark:bg-zinc-900 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border border-zinc-300 dark:border-zinc-700">
+                      <span className="text-xs font-bold px-2 py-0.5">
                         Dispute #{dispute.id}
                       </span>
                       <span
-                        className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 border ${
+                        className={`text-xs font-extrabold px-2 py-0.5 ${
                           dispute.status === "disputed"
-                            ? "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/20"
-                            : dispute.status === "resolved_swearer"
-                            ? "border-emerald-600 text-emerald-600"
-                            : "border-red-600 text-red-600"
+                          ? " text-amber-600 bg-amber-50 dark:bg-amber-950/20"
+                          : dispute.status === "resolved_swearer"
+                          ? " text-emerald-600"
+                          : " text-red-600"
                         }`}
                       >
                         {dispute.status.replace(/_/g, " ")}
                       </span>
                     </div>
 
-                    <p className="text-sm font-black text-zinc-950 dark:text-zinc-100 mb-1">
+                    <p className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100 mb-1">
                       &ldquo;{dispute.oath_statement}&rdquo;
                     </p>
-                    <p className="text-xs font-mono text-zinc-500 mb-2">
+                    <p className="text-xs text-zinc-500 mb-2">
                       Swearer: <strong>@{dispute.creator_username}</strong> · Referee:{" "}
                       <strong>@{dispute.referee_username}</strong> · Stake:{" "}
-                      <strong>${dispute.stake_amount}</strong>
+                      <strong>{formatCurrency(dispute.stake_amount)}</strong>
                     </p>
 
-                    <div className="p-2.5 bg-zinc-100 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 text-xs font-mono mb-4 text-zinc-700 dark:text-zinc-300">
+                    <div className="p-2.5 bg-zinc-100 dark:bg-zinc-950 text-xs mb-4 text-zinc-700 dark:text-zinc-300">
                       <span className="font-bold text-red-600">Dispute Claim:</span>{" "}
                       {dispute.reason}
                     </div>
                   </div>
 
                   {dispute.status === "disputed" ? (
-                    <div className="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                    <div className="flex items-center gap-2 pt-2">
                       <button
                         onClick={() => handleResolveDispute(dispute.id, "swearer")}
-                        className="flex-1 py-2 bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider hover:bg-emerald-700 flex items-center justify-center gap-1 transition-colors"
+                        className="flex-1 py-2 bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 flex items-center justify-center gap-1 transition-colors"
                       >
                         <CheckCircle className="w-3 h-3" />
                         Rule for Swearer
                       </button>
                       <button
                         onClick={() => handleResolveDispute(dispute.id, "counterparty")}
-                        className="flex-1 py-2 bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider hover:bg-red-700 flex items-center justify-center gap-1 transition-colors"
+                        className="flex-1 py-2 bg-red-600 text-white text-xs font-bold hover:bg-red-700 flex items-center justify-center gap-1 transition-colors"
                       >
                         <XCircle className="w-3 h-3" />
                         Slash & Forfeit
                       </button>
                     </div>
                   ) : (
-                    <p className="text-[10px] font-mono text-zinc-500 italic text-right pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                    <p className="text-xs text-zinc-500 italic text-right pt-2">
                       Arbitration decision finalized.
                     </p>
                   )}
@@ -2035,14 +2048,14 @@ export default function AdminDashboard() {
         {activeTab === "cron" && (
           <div className="space-y-6 fade-in">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black uppercase border-l-4 border-purple-500 pl-3 flex items-center gap-2">
+              <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-purple-500" />
                 Cron Job Monitor
               </h2>
               <button
                 onClick={handleManualCron}
                 disabled={cronRunning}
-                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white text-xs font-bold uppercase hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 disabled:opacity-50 transition-colors"
               >
                 {cronRunning ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2053,33 +2066,33 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-2">
+            <div className="p-4 bg-white dark:bg-zinc-900 space-y-2">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-mono font-bold">Schedule:</span>
-                <code className="text-xs font-mono bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
+                <span className="text-xs font-bold">Schedule:</span>
+                <code className="text-xs bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
                   0 0 * * * (Daily at Midnight UTC)
                 </code>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold">Endpoint:</span>
-                <code className="text-xs font-mono bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
+                <span className="text-xs font-bold">Endpoint:</span>
+                <code className="text-xs bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
                   /api/cron/sweep
                 </code>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold">Sweeps:</span>
-                <span className="text-xs font-mono text-zinc-500">
+                <span className="text-xs font-bold">Sweeps:</span>
+                <span className="text-xs text-zinc-500">
                   auto_resolve_ghosted_proofs + auto_resolve_expired_oaths
                 </span>
               </div>
             </div>
 
-            <h3 className="text-sm font-black uppercase border-l-4 border-zinc-400 pl-3">
+            <h3 className="text-sm font-extrabold pl-3">
               Run History
             </h3>
             {cronResults.length === 0 ? (
-              <p className="text-xs font-mono text-zinc-500 italic">
+              <p className="text-xs text-zinc-500 italic">
                 No runs yet. Click &quot;Run Sweep Now&quot; to trigger manually.
               </p>
             ) : (
@@ -2087,14 +2100,14 @@ export default function AdminDashboard() {
                 {cronResults.map((result, i) => (
                   <div
                     key={i}
-                    className={`p-3 border-2 ${
+                    className={`p-3 ${
                       result.success
-                        ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/10"
-                        : "border-red-500 bg-red-50 dark:bg-red-950/10"
-                    } font-mono text-xs`}
+                      ? " bg-emerald-50 dark:bg-emerald-950/10"
+                      : " bg-red-50 dark:bg-red-950/10"
+                    } text-xs`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-black">
+                      <span className="font-extrabold">
                         {result.success ? "[OK] SUCCESS" : "[X] FAILED"}
                       </span>
                       <span className="text-zinc-500">
@@ -2122,14 +2135,14 @@ export default function AdminDashboard() {
         {/* ============================================================ */}
         {activeTab === "broadcast" && (
           <div className="space-y-6 fade-in">
-            <h2 className="text-xl font-black uppercase border-l-4 border-orange-500 pl-3 flex items-center gap-2">
+            <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
               <Megaphone className="w-5 h-5 text-orange-500" />
               Push Notification Broadcast
             </h2>
 
-            <div className="p-6 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none space-y-4">
+            <div className="p-6 bg-white dark:bg-zinc-900 space-y-4">
               <div>
-                <label className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-zinc-500 block mb-2">
+                <label className="text-xs font-bold text-zinc-500 block mb-2">
                   Message (sent as in-app notification to ALL users)
                 </label>
                 <textarea
@@ -2137,18 +2150,18 @@ export default function AdminDashboard() {
                   onChange={(e) => setBroadcastMsg(e.target.value)}
                   placeholder="e.g., Oath v2.1 just dropped. New squad modes available. Update now."
                   rows={4}
-                  className="w-full px-4 py-3 border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-sm font-mono resize-none"
+                  className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-950 text-sm resize-none"
                 />
               </div>
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-mono text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   This will create a system notification for{" "}
                   <strong>{stats.totalUsers}</strong> users.
                 </p>
                 <button
                   onClick={handleBroadcast}
                   disabled={broadcastSending || !broadcastMsg.trim()}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 text-white text-xs font-black uppercase tracking-wider hover:bg-orange-700 disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 px-6 py-2.5 bg-orange-600 text-white text-xs font-extrabold hover:bg-orange-700 disabled:opacity-50 transition-colors"
                 >
                   {broadcastSending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -2167,7 +2180,7 @@ export default function AdminDashboard() {
         {/* ============================================================ */}
         {activeTab === "flags" && (
           <div className="space-y-6 fade-in">
-            <h2 className="text-xl font-black uppercase border-l-4 border-cyan-500 pl-3 flex items-center gap-2">
+            <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
               <Settings className="w-5 h-5 text-cyan-500" />
               Feature Flags & Kill Switches
             </h2>
@@ -2184,11 +2197,11 @@ export default function AdminDashboard() {
               ).map((flag) => (
                 <div
                   key={flag.key}
-                  className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none flex items-center justify-between"
+                  className="p-4 bg-white dark:bg-zinc-900 flex items-center justify-between"
                 >
                   <div>
-                    <p className="text-sm font-black">{flag.label}</p>
-                    <p className="text-[10px] font-mono text-zinc-500">{flag.desc}</p>
+                    <p className="text-sm font-extrabold">{flag.label}</p>
+                    <p className="text-xs text-zinc-500">{flag.desc}</p>
                   </div>
                   <button
                     onClick={() => handleToggleFlag(flag.key)}
@@ -2207,8 +2220,8 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
-                <label className="text-sm font-black block mb-2">Minimum Stake ($)</label>
+              <div className="p-4 bg-white dark:bg-zinc-900">
+                <label className="text-sm font-extrabold block mb-2">Minimum Stake ($)</label>
                 <input
                   type="number"
                   value={featureFlags.minStake}
@@ -2218,11 +2231,11 @@ export default function AdminDashboard() {
                       minStake: parseFloat(e.target.value) || 0,
                     }))
                   }
-                  className="w-full px-3 py-2 border-2 border-zinc-950 dark:border-zinc-700 bg-transparent text-sm font-mono"
+                  className="w-full px-3 py-2 bg-transparent text-sm"
                 />
               </div>
-              <div className="p-4 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
-                <label className="text-sm font-black block mb-2">Maximum Stake ($)</label>
+              <div className="p-4 bg-white dark:bg-zinc-900">
+                <label className="text-sm font-extrabold block mb-2">Maximum Stake ($)</label>
                 <input
                   type="number"
                   value={featureFlags.maxStake}
@@ -2232,7 +2245,7 @@ export default function AdminDashboard() {
                       maxStake: parseFloat(e.target.value) || 0,
                     }))
                   }
-                  className="w-full px-3 py-2 border-2 border-zinc-950 dark:border-zinc-700 bg-transparent text-sm font-mono"
+                  className="w-full px-3 py-2 bg-transparent text-sm"
                 />
               </div>
             </div>
@@ -2245,17 +2258,17 @@ export default function AdminDashboard() {
         {activeTab === "audit" && (
           <div className="space-y-4 fade-in">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-black uppercase border-l-4 border-zinc-600 pl-3 flex items-center gap-2">
+              <h2 className="text-xl font-extrabold pl-3 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-zinc-500" />
                 Admin Audit Log
               </h2>
-              <span className="text-xs font-mono text-zinc-500">{auditLog.length} entries</span>
+              <span className="text-xs text-zinc-500">{auditLog.length} entries</span>
             </div>
 
             {auditLog.length === 0 ? (
-              <div className="p-8 border-2 border-dashed border-zinc-300 dark:border-zinc-700 text-center">
+              <div className="p-8 border-dashed text-center">
                 <FileText className="w-8 h-8 text-zinc-300 dark:text-zinc-600 mx-auto mb-2" />
-                <p className="text-xs font-mono text-zinc-500">
+                <p className="text-xs text-zinc-500">
                   No actions recorded yet. Every admin action (funding, blocking, disputes,
                   broadcasts, cron runs) will appear here.
                 </p>
@@ -2279,7 +2292,7 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={entry.id}
-                      className="flex items-start gap-3 py-2 px-3 border-b border-zinc-200 dark:border-zinc-800 last:border-b-0 font-mono text-xs"
+                      className="flex items-start gap-3 py-2 px-3 text-xs"
                     >
                       <span className="text-zinc-400 shrink-0 w-[130px]">
                         {new Date(entry.timestamp).toLocaleString(undefined, {
@@ -2291,7 +2304,7 @@ export default function AdminDashboard() {
                         })}
                       </span>
                       <span
-                        className={`font-black uppercase shrink-0 w-[140px] ${
+                        className={`font-extrabold shrink-0 w-[140px] ${
                           actionColor[entry.action] || "text-zinc-600"
                         }`}
                       >

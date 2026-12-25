@@ -111,32 +111,17 @@ export default function Home() {
     }
   }, [refreshWallet]);
 
-  // Show loading state while auth resolves
-  if (loading) {
-    return (
-      <div className="h-[100dvh] flex items-center justify-center bg-zinc-50 dark:bg-[#09090b] transition-colors duration-300">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-zinc-950 dark:border-zinc-800 animate-spin border-t-zinc-400 dark:border-t-zinc-500 rounded-full" />
-          <span className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-500 uppercase tracking-widest">Loading</span>
-        </div>
-      </div>
-    );
-  }
-
-  // Show marketing landing page if not logged in
-  if (!user) {
-    return <LandingView />;
-  }
+  if (loading || !user) return <LandingView />;
 
   if (!isMockMode() && (!profile || !wallet)) {
     return (
       <main className="min-h-[100dvh] grid place-items-center bg-zinc-50 p-6 text-center dark:bg-[#09090b]">
-        <section className="max-w-md border-2 border-red-600 bg-white p-6 dark:bg-zinc-950">
-          <h1 className="text-lg font-black uppercase">Account data unavailable</h1>
+        <section className="max-w-md bg-white p-6 dark:bg-zinc-950">
+          <h1 className="text-lg font-extrabold">Account data unavailable</h1>
           <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
             Oath could not load your account. No demo balance or mock data is shown in production.
           </p>
-          <button className="mt-5 border-2 border-zinc-950 px-4 py-2 text-xs font-bold uppercase dark:border-zinc-100" onClick={() => void signOut()}>
+          <button className="mt-5 px-4 py-2 text-xs font-bold" onClick={() => void signOut()}>
             Sign out
           </button>
         </section>
@@ -177,7 +162,7 @@ export default function Home() {
   );
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 transition-colors duration-300">
+    <div className="dashboard h-full flex flex-col overflow-hidden bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 transition-colors duration-300">
       {/* Top Navigation */}
       <TopNav
         wallet={activeWallet}
@@ -191,23 +176,23 @@ export default function Home() {
 
       {/* Penalty Box Global Alert */}
       {isPenaltyBoxActive && (
-        <div className="bg-red-600 text-white px-4 py-2 text-xs font-mono font-bold flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-inner z-20">
+        <div className="bg-red-600 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-inner z-20">
           <div className="flex items-center gap-2">
-            <span className="bg-black text-red-500 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+            <span className="bg-black text-red-500 px-1.5 py-0.5 text-xs font-extrabold">
               PENALTY BOX
             </span>
             <span>
               Account locked for 3 consecutive failures. Creating oaths and joining lobbies is suspended.
             </span>
           </div>
-          <span className="text-[11px] font-mono tracking-tight font-black">
+          <span className="text-xs tracking-tight font-extrabold">
             Expires {new Date(activeProfile.penalty_box_until!).toLocaleDateString()} {new Date(activeProfile.penalty_box_until!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
       )}
 
       {/* Main Content */}
-      <main className="flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main className="workspace" id="main">
         {currentView === "active" && (
           <ActiveOathsView
             oaths={activeOaths}

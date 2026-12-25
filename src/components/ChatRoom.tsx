@@ -1,5 +1,6 @@
 "use client";
 
+import { calculateHouseCut } from "@/lib/utils";
 import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import {
   X,
@@ -80,7 +81,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
   const handleAcceptDuo = async () => {
     const isFiat = (oath.stake_amount || 0) > 0;
     const stake = oath.stake_amount || 0;
-    const fee = isFiat ? Math.round(stake * 0.1 * 100) / 100 : 0;
+    const fee = isFiat ? calculateHouseCut(stake) : 0;
     const total = isFiat ? Math.round((stake + fee) * 100) / 100 : 0;
 
     const confirmed = await confirmAction({
@@ -585,32 +586,32 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-5xl h-[100dvh] sm:h-[90vh] max-h-[100dvh] bg-white dark:bg-[#0a0a0f] border-0 sm:border-4 border-zinc-950 dark:border-zinc-800 shadow-none sm:shadow-[16px_16px_0px_0px_rgba(9,9,11,1)] dark:shadow-none flex flex-col fade-in overflow-hidden">
+      <div className="relative z-10 w-full max-w-5xl h-[100dvh] sm:h-[90vh] max-h-[100dvh] bg-white dark:bg-[#0a0a0f] flex flex-col fade-in overflow-hidden">
         
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b-2 sm:border-b-4 border-zinc-950 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/40 shrink-0 gap-3 sm:gap-4 relative">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-5 py-3 sm:py-4 bg-zinc-100 dark:bg-zinc-900/40 shrink-0 gap-3 sm:gap-4 relative">
           <div className="flex-1 min-w-0 pr-10 sm:pr-2">
             <div className="flex items-center gap-2 mb-1">
-              <span className={`px-2 py-0.5 text-[10px] font-mono font-black uppercase tracking-widest shrink-0 ${isLobby ? "bg-indigo-500 text-white" : "bg-zinc-950 text-white"}`}>
+              <span className={`px-2 py-0.5 text-xs font-extrabold shrink-0 ${isLobby ? "bg-indigo-500 text-white" : "bg-zinc-950 text-white"}`}>
                 {oath.oath_type}
               </span>
-              <h2 className="text-base sm:text-xl font-black text-zinc-950 dark:text-zinc-100 tracking-tight uppercase line-clamp-1">
+              <h2 className="text-base sm:text-xl font-extrabold text-zinc-950 dark:text-zinc-100 tracking-tight line-clamp-1">
                 {oath.oath_statement}
               </h2>
             </div>
-            <p className="text-[11px] sm:text-xs font-mono font-bold text-zinc-600 dark:text-zinc-400">
-              {isLobby ? "GLOBAL LOBBY" : `DEADLINE: ${new Date(oath.deadline).toLocaleDateString()}`}
+            <p className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
+              {isLobby ? "Global lobby" : `Due ${new Date(oath.deadline).toLocaleDateString()}`}
             </p>
           </div>
-          <button onClick={onClose} aria-label="Close chat" className="p-2 border-2 border-zinc-950 dark:border-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-950 dark:text-zinc-300 transition-colors shrink-0 absolute top-3 right-4 sm:static">
+          <button onClick={onClose} aria-label="Close chat" className="p-2 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-950 dark:text-zinc-300 transition-colors shrink-0 absolute top-3 right-4 sm:static">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Warning Banner */}
-        <div className="bg-yellow-400 dark:bg-yellow-500/20 px-4 sm:px-5 py-2 flex items-center justify-center gap-2 border-b-2 border-zinc-950 dark:border-zinc-800 shrink-0">
-          <ShieldAlert className="w-4 h-4 text-yellow-950 dark:text-yellow-500 shrink-0" />
-          <span className="text-[10px] font-mono font-black text-yellow-950 dark:text-yellow-500 uppercase tracking-widest text-center">Motivational chats only. No personal talks.</span>
+        <div className="bg-surface px-4 sm:px-5 py-2 flex items-center justify-center gap-2 shrink-0">
+          <ShieldAlert className="w-4 h-4 text-muted shrink-0" />
+          <span className="text-xs font-extrabold text-muted text-center">Keep it about the goal. Save the gossip for brunch.</span>
         </div>
 
         {/* Chat Area */}
@@ -622,7 +623,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
           ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-zinc-400">
               <Info className="w-12 h-12 mb-4 opacity-20" />
-              <p className="font-mono font-bold uppercase tracking-wider text-sm">No messages yet</p>
+              <p className="font-bold text-sm">Dead quiet. Too quiet.</p>
               <p className="text-xs mt-2 max-w-sm text-center">Post your daily proofs here and review submissions with your peers.</p>
             </div>
           ) : (
@@ -633,7 +634,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
               if (msg.type === "system") {
                 return (
                   <div key={msg.id} className="flex justify-center my-2 w-full fade-in">
-                    <div className="max-w-[90%] sm:max-w-[80%] bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-700 px-4 py-2.5 text-center text-xs font-mono font-bold text-zinc-950 dark:text-zinc-100 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+                    <div className="max-w-[90%] sm:max-w-[80%] bg-zinc-100 dark:bg-zinc-900 px-4 py-2.5 text-center text-xs font-bold text-zinc-950 dark:text-zinc-100">
                       {msg.content}
                     </div>
                   </div>
@@ -652,71 +653,71 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
                 return (
                   <div key={msg.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"} w-full`}>
-                    <span className="text-[9px] font-mono font-bold text-zinc-500 mb-1 px-1">
+                    <span className="text-xs font-bold text-zinc-500 mb-1 px-1">
                       {isMine ? "YOU" : (msg.sender?.username ? `@${msg.sender.username}` : "MEMBER")} • {formatRelativeTime(msg.created_at)}
                     </span>
-                    <div className={`max-w-[85%] sm:max-w-[80%] border-2 border-zinc-950 dark:border-zinc-800 p-3 shadow-[4px_4px_0px_0px_rgba(9,9,11,1)] dark:shadow-none ${
-                      isMine ? "bg-zinc-950 text-white dark:bg-zinc-800" : "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100"
-                    }`}>
+                    <div className={`max-w-[85%] sm:max-w-[80%] p-3 ${
+ isMine ? "bg-zinc-950 text-white dark:bg-zinc-800" : "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100"
+ }`}>
                       <div className="flex flex-col gap-2.5 w-full">
                         {/* Media or link or text description */}
                         {isImg ? (
                           <img
                             src={msg.content}
                             alt="Proof"
-                            className="max-w-full max-h-56 sm:max-h-72 object-contain rounded border-2 border-zinc-950 dark:border-zinc-800 bg-black/40"
+                            className="max-w-full max-h-56 sm:max-h-72 object-contain rounded bg-black/40"
                           />
                         ) : isVid ? (
                           <video
                             src={msg.content}
                             controls
-                            className="max-w-full max-h-56 sm:max-h-72 rounded border-2 border-zinc-950 dark:border-zinc-800 bg-black/40"
+                            className="max-w-full max-h-56 sm:max-h-72 rounded bg-black/40"
                           />
                         ) : isLnk ? (
                           <a
                             href={msg.content}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 p-2.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded font-mono text-xs font-bold transition-colors break-all"
+                            className="flex items-center gap-2 p-2.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/30 rounded text-xs font-bold transition-colors break-all"
                           >
                             <ExternalLink className="w-4 h-4 shrink-0" />
                             <span>{msg.content}</span>
                           </a>
                         ) : (
-                          <div className="p-3 bg-zinc-100 dark:bg-zinc-950/70 border border-zinc-300 dark:border-zinc-700 rounded text-xs font-mono text-zinc-900 dark:text-zinc-200">
-                            <p className="font-bold text-[10px] uppercase text-zinc-500 mb-1">Proof Report / Statement:</p>
+                          <div className="p-3 bg-zinc-100 dark:bg-zinc-950/70 rounded text-xs text-zinc-900 dark:text-zinc-200">
+                            <p className="font-bold text-xs text-zinc-500 mb-1">Proof Report / Statement:</p>
                             <p className="italic leading-relaxed whitespace-pre-wrap">&ldquo;{msg.content}&rdquo;</p>
                           </div>
                         )}
 
                         {/* Optional context note from proof record */}
                         {linkedProof?.proof_text && linkedProof.proof_text !== msg.content && (
-                          <p className="text-xs font-mono italic text-zinc-400 dark:text-zinc-300 px-1 border-l-2 border-amber-500 pl-2">
+                          <p className="text-xs italic text-zinc-400 dark:text-zinc-300 px-1 pl-2">
                             &ldquo;{linkedProof.proof_text}&rdquo;
                           </p>
                         )}
 
                         {/* Header badge & proof indicator */}
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-200 dark:border-zinc-800 text-[11px] font-mono font-bold">
-                          <div className="flex items-center gap-1.5 text-amber-500">
+                        <div className="flex items-center justify-between gap-2 pt-1 text-xs font-bold">
+                          <div className="flex items-center gap-1.5 text-inherit">
                             <Camera className="w-4 h-4 shrink-0" />
-                            <span className="uppercase text-[10px] tracking-wider">Proof Submitted</span>
+                            <span className="text-xs">Proof Submitted</span>
                           </div>
                           <div>
                             {proofStatus === "verified" ? (
-                              <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1">
+                              <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold inline-flex items-center gap-1">
                                 <Check className="w-3 h-3" /> Verified
                               </span>
                             ) : proofStatus === "needs_more_proof" ? (
-                              <span className="px-2 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-200 border border-zinc-400 dark:border-zinc-700 text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1">
+                              <span className="px-2 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-200 text-xs font-bold inline-flex items-center gap-1">
                                 <AlertTriangle className="w-3 h-3" /> More Proof Requested
                               </span>
                             ) : proofStatus === "rejected" ? (
-                              <span className="px-2 py-0.5 bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/40 text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1">
+                              <span className="px-2 py-0.5 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-bold inline-flex items-center gap-1">
                                 <X className="w-3 h-3" /> Rejected
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 text-[10px] font-mono font-bold uppercase flex items-center gap-1">
+                              <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold flex items-center gap-1">
                                 <Clock className="w-3 h-3" /> Awaiting Review
                               </span>
                             )}
@@ -725,12 +726,12 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
                         {/* Inline reviewer buttons on the proof card */}
                         {canReviewThisProof && (
-                          <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                          <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2">
                             <button
                               type="button"
                               onClick={() => handlePassProof(msg)}
                               disabled={actionLoading}
-                              className="px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200 font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border border-zinc-950 dark:border-zinc-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                              className="px-2.5 py-1.5 bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-extrabold flex items-center gap-1 transition-colors"
                             >
                               <Check className="w-3.5 h-3.5" /> Pass Today&apos;s Work
                             </button>
@@ -741,7 +742,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                                 setReviewNote("");
                               }}
                               disabled={actionLoading}
-                              className="px-2.5 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border border-zinc-400 dark:border-zinc-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                              className="px-2.5 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 text-xs font-extrabold flex items-center gap-1 transition-colors"
                             >
                               <AlertTriangle className="w-3.5 h-3.5" /> Need More Proof
                             </button>
@@ -752,7 +753,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                                 setReviewNote("");
                               }}
                               disabled={actionLoading}
-                              className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border border-red-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                              className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold flex items-center gap-1 transition-colors"
                             >
                               <X className="w-3.5 h-3.5" /> Reject
                             </button>
@@ -767,12 +768,12 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
               // Standard chat text message
               return (
                 <div key={msg.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
-                  <span className="text-[9px] font-mono font-bold text-zinc-500 mb-1 px-1">
+                  <span className="text-xs font-bold text-zinc-500 mb-1 px-1">
                     {isMine ? "YOU" : (msg.sender?.username ? `@${msg.sender.username}` : "MEMBER")} • {formatRelativeTime(msg.created_at)}
                   </span>
-                  <div className={`max-w-[85%] sm:max-w-[80%] border-2 border-zinc-950 dark:border-zinc-800 p-3 shadow-[4px_4px_0px_0px_rgba(9,9,11,1)] dark:shadow-none ${
-                    isMine ? "bg-zinc-950 text-white dark:bg-zinc-800" : "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100"
-                  }`}>
+                  <div className={`max-w-[85%] sm:max-w-[80%] p-3 ${
+ isMine ? "bg-zinc-950 text-white dark:bg-zinc-800" : "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-zinc-100"
+ }`}>
                     <p className="text-sm font-medium whitespace-pre-wrap">{msg.content}</p>
                   </div>
                 </div>
@@ -783,10 +784,10 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
         {/* Pinned Challenge Pending Banner */}
         {oath.status === "pending" && (
-          <div className="bg-zinc-950 text-white dark:bg-[#0c0c0e] dark:text-zinc-100 px-4 py-3 border-t-2 sm:border-t-4 border-amber-500 shadow-[0_-2px_10px_rgba(0,0,0,0.2)] shrink-0 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-zinc-950 text-white dark:bg-[#0c0c0e] dark:text-zinc-100 px-4 py-3 shrink-0 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-              <p className="text-xs font-mono font-bold uppercase tracking-wide">
+              <p className="text-xs font-bold tracking-wide">
                 ⏳ Challenge Pending — Waiting for all members to accept before starting. Day 1 timer begins once everyone accepts.
               </p>
             </div>
@@ -795,7 +796,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 type="button"
                 onClick={handleAcceptDuo}
                 disabled={actionLoading}
-                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-[10px] font-black uppercase tracking-wider transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-0.5 disabled:opacity-50"
+                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition-colors active:translate-y-0.5 disabled:opacity-50"
               >
                 Accept Challenge ({utilsFormatCurrency(oath.stake_amount, region)})
               </button>
@@ -805,26 +806,26 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
         {/* Pinned Proof Review Banner (Collapsible on mobile <sm, full on desktop sm:) */}
         {hasPendingProof && (
-          <div className="bg-zinc-950 text-white dark:bg-[#0c0c0e] dark:text-zinc-100 px-3 sm:px-4 py-2 sm:py-3 border-t-2 sm:border-t-4 border-red-600 shadow-[0_-2px_10px_rgba(0,0,0,0.2)] shrink-0">
+          <div className="bg-zinc-950 text-white dark:bg-[#0c0c0e] dark:text-zinc-100 px-3 sm:px-4 py-2 sm:py-3 shrink-0">
             <div className="flex items-start gap-2.5">
               <Lock className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] sm:text-xs font-mono font-black uppercase tracking-wide leading-snug line-clamp-1 sm:line-clamp-none">
+                  <p className="text-xs font-extrabold tracking-wide leading-snug line-clamp-1 sm:line-clamp-none">
                     {canReviewPendingProof
                       ? `REVIEW REQUIRED — Proof by @${pendingSubmitterName}`
-                      : `PROOF IN REVIEW — Submitted by @${pendingSubmitterName}`}
+                      : `Reviewing proof from @${pendingSubmitterName}`}
                   </p>
                   <button
                     type="button"
                     onClick={() => setMobileBannerExpanded((v) => !v)}
-                    className="sm:hidden px-2 py-0.5 border border-zinc-700 bg-zinc-900 text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1 shrink-0"
+                    className="sm:hidden px-2 py-0.5 bg-zinc-900 text-xs font-bold flex items-center gap-1 shrink-0"
                   >
                     <span>{mobileBannerExpanded ? "Hide" : "Review"}</span>
                     {mobileBannerExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
                   </button>
                 </div>
-                <p className="hidden sm:block text-xs font-mono text-zinc-300 mt-0.5">
+                <p className="hidden sm:block text-xs text-zinc-300 mt-0.5">
                   {canReviewPendingProof
                     ? "Please submit your verdict ([Pass Today's Work], [Need More Proof], or [Reject])."
                     : "Awaiting reviewer verdict. You can use the chat below to provide additional context."}
@@ -838,35 +839,35 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                   const isImg = p.proof_type === "photo" || p.proof_type === "screenshot" || Boolean(p.proof_url && /\.(jpg|jpeg|png|webp|gif)/i.test(p.proof_url));
                   const isVid = p.proof_type === "video" || Boolean(p.proof_url && /\.(mp4|webm|mov)/i.test(p.proof_url));
                   return (
-                    <div className="mt-2 p-2 bg-zinc-900 border border-zinc-800 text-xs font-mono space-y-1.5 max-w-xl">
-                      <span className="text-[9px] uppercase font-bold text-zinc-400 block">Submitted Evidence:</span>
+                    <div className="mt-2 p-2 bg-zinc-900 text-xs space-y-1.5 max-w-xl">
+                      <span className="text-xs font-bold text-zinc-400 block">Submitted Evidence:</span>
                       {isImg && p.proof_url && (
                         <div className="flex items-center gap-2">
                           <img
                             src={p.proof_url}
                             alt="Proof preview"
-                            className="h-14 w-20 object-cover border border-zinc-700 cursor-pointer hover:opacity-80"
+                            className="h-14 w-20 object-cover cursor-pointer hover:opacity-80"
                             onClick={() => setLightboxUrl(p.proof_url || null)}
                           />
                           <button
                             type="button"
                             onClick={() => setLightboxUrl(p.proof_url || null)}
-                            className="text-[10px] text-zinc-300 underline font-bold"
+                            className="text-xs text-zinc-300 underline font-bold"
                           >
                             Inspect full size
                           </button>
                         </div>
                       )}
                       {isVid && p.proof_url && (
-                        <video src={p.proof_url} controls className="max-h-28 w-full border border-zinc-700" />
+                        <video src={p.proof_url} controls className="max-h-28 w-full" />
                       )}
                       {p.proof_url && !isImg && !isVid && (
-                        <a href={p.proof_url} target="_blank" rel="noreferrer" className="text-blue-400 underline font-bold break-all block text-[11px]">
+                        <a href={p.proof_url} target="_blank" rel="noreferrer" className="text-blue-400 underline font-bold break-all block text-xs">
                           {p.proof_url}
                         </a>
                       )}
                       {p.proof_text && (
-                        <p className="italic text-zinc-300 text-[11px]">&ldquo;{p.proof_text}&rdquo;</p>
+                        <p className="italic text-zinc-300 text-xs">&ldquo;{p.proof_text}&rdquo;</p>
                       )}
                     </div>
                   );
@@ -874,15 +875,15 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
                 {/* Reviewer Action Buttons right on the banner */}
                 {canReviewPendingProof && (
-                  <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-zinc-800">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400 mr-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-2 pt-2">
+                    <span className="text-xs font-bold text-zinc-400 mr-1">
                       Your Verdict:
                     </span>
                     <button
                       type="button"
                       onClick={() => handlePassProof(pendingProofMessage || pendingProof)}
                       disabled={actionLoading}
-                      className="px-2.5 py-1 bg-white hover:bg-zinc-200 text-zinc-950 font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border-2 border-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                      className="px-2.5 py-1 bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-extrabold flex items-center gap-1 transition-colors"
                     >
                       <Check className="w-3 h-3 text-emerald-600" /> Pass Today&apos;s Work
                     </button>
@@ -897,7 +898,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                         setReviewNote("");
                       }}
                       disabled={actionLoading}
-                      className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border-2 border-zinc-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                      className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-extrabold flex items-center gap-1 transition-colors"
                     >
                       <AlertTriangle className="w-3 h-3 text-zinc-400" /> Need More Proof
                     </button>
@@ -912,7 +913,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                         setReviewNote("");
                       }}
                       disabled={actionLoading}
-                      className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white font-mono text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors border-2 border-red-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                      className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold flex items-center gap-1 transition-colors"
                     >
                       <X className="w-3 h-3" /> Reject
                     </button>
@@ -926,7 +927,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
         {/* Daily Break Notice */}
         {userDailyState.isCompletedToday && !hasPendingProof && (
-          <div className="bg-zinc-100 dark:bg-zinc-900 border-t-2 border-zinc-950 dark:border-zinc-800 px-4 py-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono shrink-0">
+          <div className="bg-zinc-100 dark:bg-zinc-900 px-4 py-2 flex flex-wrap items-center justify-between gap-1 text-xs shrink-0">
             <div className="flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-400">
               <Check className="w-3.5 h-3.5" />
               <span>TODAY&apos;S WORK VERIFIED (Streak: {userDailyState.currentStreak})</span>
@@ -939,7 +940,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
         {/* Submitter Rejection Alert */}
         {latestUserRejectedProof && !hasPendingMine && !userDailyState.isCompletedToday && (
-          <div className="bg-red-500/10 border-t-2 border-red-600 px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-mono shrink-0">
+          <div className="bg-red-500/10 px-4 py-2.5 flex items-center justify-between gap-2 text-xs shrink-0">
             <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>PROOF REJECTED: &ldquo;{latestUserRejectedProof.review_note || "Evidence rejected by reviewer"}&rdquo;. Please upload revised proof before deadline.</span>
@@ -948,14 +949,14 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
         )}
 
         {/* Input Area */}
-        <div className="p-2.5 sm:p-4 bg-white dark:bg-[#0a0a0f] border-t-2 sm:border-t-4 border-zinc-950 dark:border-zinc-800 shrink-0 pb-[calc(0.6rem+env(safe-area-inset-bottom))] w-full max-w-full overflow-hidden">
+        <div className="p-2.5 sm:p-4 bg-white dark:bg-[#0a0a0f] shrink-0 pb-[calc(0.6rem+env(safe-area-inset-bottom))] w-full max-w-full overflow-hidden">
           <form onSubmit={handleSend} className="flex items-center gap-1.5 sm:gap-2 w-full min-w-0">
             {!(oath.oath_type === "solo" && oath.creator_id !== user?.id) && (
               <button
                 type="button"
                 onClick={() => setShowProofUploadModal(true)}
                 disabled={oath.status === "pending" || hasPendingMine || userDailyState.isCompletedToday}
-                className="p-2.5 sm:px-4 sm:py-3 border-2 border-zinc-950 dark:border-transparent bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 font-mono font-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center gap-1.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none min-w-[42px] min-h-[42px]"
+                className="p-2.5 sm:px-4 sm:py-3 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 font-extrabold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center gap-1.5 min-w-[42px] min-h-[42px]"
                 title={
                   oath.status === "pending"
                     ? "Challenge is pending acceptance from all participants. Proof uploads will open once active."
@@ -968,7 +969,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 aria-label="Upload daily proof"
               >
                 <Camera className="w-5 h-5 shrink-0" />
-                <span className="hidden sm:inline text-xs font-black uppercase tracking-wider">
+                <span className="hidden sm:inline text-xs font-extrabold">
                   {oath.status === "pending"
                     ? "Pending"
                     : userDailyState.isCompletedToday
@@ -982,14 +983,14 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onFocus={() => setTimeout(scrollToBottom, 150)}
-              placeholder="Send message..."
-              className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-zinc-950 dark:border-zinc-800 bg-transparent text-zinc-950 dark:text-zinc-100 font-mono text-base sm:text-sm focus:outline-none focus:bg-zinc-50 dark:focus:bg-zinc-900/50 shadow-[inset_2px_2px_0px_0px_rgba(0,0,0,0.05)] dark:shadow-none"
+              placeholder="Say something. They have screenshots."
+              className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 sm:py-3 bg-transparent text-zinc-950 dark:text-zinc-100 text-base sm:text-sm focus:outline-none focus:bg-zinc-50 dark:focus:bg-zinc-900/50"
             />
             <button
               type="submit"
               disabled={!inputText.trim()}
               aria-label="Send message"
-              className="p-2.5 sm:px-6 sm:py-3 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-2 border-zinc-950 dark:border-zinc-100 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-black uppercase tracking-wider text-sm flex items-center justify-center gap-2 shrink-0 min-w-[42px] min-h-[42px] shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+              className="p-2.5 sm:px-6 sm:py-3 bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-extrabold text-sm flex items-center justify-center gap-2 shrink-0 min-w-[42px] min-h-[42px]"
             >
               <Send className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Send</span>
@@ -1013,15 +1014,15 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
         {/* Inline Review Action Modal (Bottom sheet on mobile <sm, centered on desktop sm:) */}
         {reviewAction && (
           <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-            <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-none text-left">
-              <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-3 mb-4">
+            <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left">
+              <div className="flex items-center justify-between pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   {reviewAction.type === "need_more_proof" ? (
                     <AlertTriangle className="w-5 h-5 text-amber-500" />
                   ) : (
                     <ShieldAlert className="w-5 h-5 text-red-600" />
                   )}
-                  <h3 className="text-base font-black text-zinc-950 dark:text-zinc-50 uppercase tracking-tight">
+                  <h3 className="text-base font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">
                     {reviewAction.type === "need_more_proof" ? "Request More Proof" : "Reject Proof (Fraud)"}
                   </h3>
                 </div>
@@ -1040,41 +1041,41 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 const isImg = p.proof_type === "photo" || p.proof_type === "screenshot" || Boolean(p.proof_url && /\.(jpg|jpeg|png|webp|gif)/i.test(p.proof_url));
                 const isVid = p.proof_type === "video" || Boolean(p.proof_url && /\.(mp4|webm|mov)/i.test(p.proof_url));
                 return (
-                  <div className="mb-3 p-2.5 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-800 text-xs font-mono space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase text-zinc-500 block">Evidence under review:</span>
+                  <div className="mb-3 p-2.5 bg-zinc-100 dark:bg-zinc-900 text-xs space-y-1.5">
+                    <span className="text-xs font-bold text-zinc-500 block">Evidence under review:</span>
                     {isImg && p.proof_url && (
                       <div className="flex items-center gap-2">
                         <img
                           src={p.proof_url}
                           alt="Proof preview"
-                          className="h-16 w-24 object-cover border border-zinc-700 cursor-pointer hover:opacity-80"
+                          className="h-16 w-24 object-cover cursor-pointer hover:opacity-80"
                           onClick={() => setLightboxUrl(p.proof_url || null)}
                         />
                         <button
                           type="button"
                           onClick={() => setLightboxUrl(p.proof_url || null)}
-                          className="text-[10px] text-zinc-600 dark:text-zinc-300 underline font-bold"
+                          className="text-xs text-zinc-600 dark:text-zinc-300 underline font-bold"
                         >
                           Inspect full size
                         </button>
                       </div>
                     )}
                     {isVid && p.proof_url && (
-                      <video src={p.proof_url} controls className="max-h-32 w-full border border-zinc-700" />
+                      <video src={p.proof_url} controls className="max-h-32 w-full" />
                     )}
                     {p.proof_url && !isImg && !isVid && (
-                      <a href={p.proof_url} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline font-bold break-all block text-[11px]">
+                      <a href={p.proof_url} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline font-bold break-all block text-xs">
                         {p.proof_url}
                       </a>
                     )}
                     {p.proof_text && (
-                      <p className="italic text-zinc-800 dark:text-zinc-200 text-[11px]">&ldquo;{p.proof_text}&rdquo;</p>
+                      <p className="italic text-zinc-800 dark:text-zinc-200 text-xs">&ldquo;{p.proof_text}&rdquo;</p>
                     )}
                   </div>
                 );
               })()}
 
-              <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-3">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-3">
                 {reviewAction.type === "need_more_proof"
                   ? `Tell @${reviewAction.message?.sender?.username || reviewAction.proof?.submitter?.username || "member"} specifically what additional evidence is required:`
                   : `Specify why this proof from @${reviewAction.message?.sender?.username || reviewAction.proof?.submitter?.username || "member"} is invalid or fraudulent:`}
@@ -1088,7 +1089,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                     ? "e.g. Please send a clearer shot with today's date stamp..."
                     : "e.g. Evidence does not match oath requirement..."
                 }
-                className="w-full p-3 border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
+                className="w-full p-3 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
                 rows={3}
                 autoFocus
               />
@@ -1097,10 +1098,10 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 <button
                   onClick={handleConfirmReviewAction}
                   disabled={actionLoading}
-                  className={`flex-1 py-3 text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2 border-2 ${
+                  className={`flex-1 py-3 text-xs font-extrabold transition-colors flex items-center justify-center gap-2 ${
                     reviewAction.type === "need_more_proof"
-                      ? "bg-amber-500 hover:bg-amber-400 text-zinc-950 border-amber-600"
-                      : "bg-red-600 hover:bg-red-700 text-white border-red-700"
+                    ? "bg-amber-500 hover:bg-amber-400 text-zinc-950 "
+                    : "bg-red-600 hover:bg-red-700 text-white "
                   } disabled:opacity-50`}
                 >
                   {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -1108,7 +1109,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 </button>
                 <button
                   onClick={() => setReviewAction(null)}
-                  className="px-4 py-3 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="px-4 py-3 text-xs font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 >
                   Cancel
                 </button>
@@ -1135,7 +1136,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
             <img
               src={lightboxUrl}
               alt="Proof preview"
-              className="max-h-[90vh] max-w-[90vw] object-contain border-2 border-white/20 shadow-2xl"
+              className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             />
           </div>

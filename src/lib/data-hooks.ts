@@ -3,6 +3,7 @@
 // ============================================================
 "use client";
 
+import { calculateHouseCut, stakeWithFee } from "@/lib/utils";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Oath, WallEntry, Transaction, Proof, Wallet, OathType, OathStatus, VerificationMethod, ConsequenceType, ProofType, GroupMode, ProofStatus, Message } from "@/lib/types";
@@ -659,8 +660,8 @@ export async function createOath(data: {
     }
     const currentWallet = getInitialMockWallet();
     const totalStake = isFinancial ? validStake : 0;
-    const protocolFee = isFinancial ? Math.round(totalStake * 0.10 * 100) / 100 : 0;
-    const totalDeduction = totalStake + protocolFee;
+    const protocolFee = isFinancial ? calculateHouseCut(totalStake) : 0;
+    const totalDeduction = stakeWithFee(totalStake);
     if (isFinancial && currentWallet.balance < totalDeduction) {
       return { error: `Insufficient funds. Deposit more or lower the stake (${totalDeduction} required: ${totalStake} stake + 10% platform fee).` };
     }
@@ -811,49 +812,7 @@ export async function createOath(data: {
     .eq("id", oathId)
     .single();
     
-  if (data.oath_type === "squad" && data.opponent_ids && data.opponent_ids.length > 0) {
-    const notifications = data.opponent_ids.map(id => ({
-      user_id: id,
-      oath_id: oathId,
-      type: "invite_squad",
-      title: "Squad Invitation",
-      actor_id: user.id,
-      message: `${user.user_metadata?.username || "Someone"} invited you to a squad: "${data.oath_statement}"`,
-    }));
-    await supabase.from("notifications").insert(notifications);
-  }
-
-  if (data.oath_type === "duo" && data.opponent_id) {
-    await supabase.from("notifications").insert({
-      user_id: data.opponent_id,
-      oath_id: oathId,
-      type: "invite_duo",
-      title: "Duo Challenge",
-      actor_id: user.id,
-      message: `${user.user_metadata?.username || "Someone"} challenged you to a duo oath: "${data.oath_statement}"`,
-    });
-  }
-
-  if (data.verification_method === "nominee" && data.nominee_email) {
-    const cleanUsername = data.nominee_email.replace(/^@/, "").trim().toLowerCase();
-    const { data: refereeProfile } = await supabase
-      .from("profiles")
-      .select("id")
-      .ilike("username", cleanUsername)
-      .maybeSingle();
-
-    if (refereeProfile && refereeProfile.id !== user.id) {
-      await supabase.from("notifications").insert({
-        user_id: refereeProfile.id,
-        oath_id: oathId,
-        type: "invite_nominee",
-        title: "Referee Assignment",
-        actor_id: user.id,
-        message: `@${user.user_metadata?.username || "Someone"} appointed you as accountability referee for: "${data.oath_statement}"`,
-      });
-    }
-  }
-  
+  // The creation RPC writes invitations atomically with membership and funding.
   if (readError || !oath) return { error: readError?.message ?? "Oath was created but could not be loaded. Refresh to view it." };
   notifyDataUpdated();
   return { oath: oath as Oath, error: null };
@@ -1049,8 +1008,8 @@ export async function joinSquad(oathId: string, stakeAmount: number) {
 
     if ((target.oath_type === "lobby" || target.oath_type === "squad") && target.stake_amount > 0) {
       const currentWallet = getInitialMockWallet();
-      const fee = Math.round(target.stake_amount * 0.10 * 100) / 100;
-      const totalRequired = target.stake_amount + fee;
+      const fee = calculateHouseCut(target.stake_amount);
+      const totalRequired = stakeWithFee(target.stake_amount);
       if (currentWallet.balance < totalRequired) {
         return { error: `Insufficient funds. You need $${totalRequired} ($${target.stake_amount} stake + 10% platform fee) to join this ${target.oath_type}.` };
       }
@@ -1527,8 +1486,7 @@ export async function acceptDuoChallenge(oathId: string) {
 
     const wallet = getInitialMockWallet();
     const stake = target.stake_amount ?? 0;
-    const fee = Math.round(stake * 0.10 * 100) / 100;
-    const totalRequired = stake + fee;
+    const totalRequired = stakeWithFee(stake);
     if (wallet.balance < totalRequired) {
       return { error: `Insufficient balance. You need $${totalRequired} ($${stake} stake + 10% fee) to accept this challenge. Please deposit funds first.` };
     }

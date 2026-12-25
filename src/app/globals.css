@@ -1,37 +1,31 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark *));
 
-/* ============================================================
-   OATH — GLOBAL DESIGN SYSTEM
-   Brutalist · Monochrome · Analog · Premium
-   ============================================================ */
-
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
-  --muted: #71717a;
-  --border: #e4e4e7;
-  --crimson: #dc2626;
-  --crimson-dark: #991b1b;
-  --surface: #ffffff;
-  --surface-raised: #f4f4f5;
-  --font-geist-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-geist-mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --background: #f7f7f6;
+  --foreground: #171618;
+  --surface: #fff;
+  --surface-raised: #f2f2f1;
+  --muted: #636165;
+  --border: #eae9e9;
+  --accent: #cf2027;
+  --red: #ed3029;
+  --font-geist-sans: "DM Sans Variable", sans-serif;
+  --font-geist-mono: var(--font-geist-sans);
+  --crimson: #cf2027;
+  --crimson-dark: #97131e;
   color-scheme: light;
 }
-
 .dark {
-  --background: #09090b;
+  --background: #101011;
   --foreground: #fafafa;
-  --muted: #a1a1aa;
-  --border: #27272a;
-  --crimson: #dc2626;
-  --crimson-dark: #991b1b;
-  --surface: #0a0a0f;
-  --surface-raised: #111114;
+  --surface: #1a1a1c;
+  --surface-raised: #262628;
+  --muted: #b6b6bd;
+  --border: #333;
+  --accent: #ff776f;
   color-scheme: dark;
 }
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -64,54 +58,28 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---- Scrollbar (brutalist) ---- */
-::-webkit-scrollbar {
-  width: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 0;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
-}
-
-/* ---- Selection ---- */
 ::selection {
-  background: #dc2626;
-  color: #fff;
+  background: var(--accent);
+  color: white;
 }
-
-/* ---- Noise Overlay (fixed, global) ---- */
-.noise-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 128px 128px;
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
-
-/* ---- Scanline effect (optional ambient) ---- */
-.scanline-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.03) 2px,
-    rgba(0, 0, 0, 0.03) 4px
-  );
+.blueprint :focus-visible {
+  outline-color: var(--accent);
 }
-
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 /* ---- Stake number typography ---- */
 .stake-number {
   font-variant-numeric: tabular-nums;
@@ -127,40 +95,43 @@ body {
 
 /* ---- Countdown pulse ---- */
 @keyframes urgentPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 .urgent-pulse {
-  animation: urgentPulse 1s ease-in-out infinite;
-}
-
-/* ---- Crimson glow for failures ---- */
-.crimson-glow {
-  box-shadow: 0 0 40px rgba(220, 38, 38, 0.15), inset 0 0 40px rgba(220, 38, 38, 0.05);
-}
-
-/* ---- Border flash ---- */
-@keyframes borderFlash {
-  0%, 100% { border-color: #27272a; }
-  50% { border-color: #dc2626; }
-}
-.border-flash {
-  animation: borderFlash 2s ease-in-out infinite;
+  animation: urgentPulse 1s ease-in-out 3;
 }
 
 /* ---- Fade-in ---- */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+  animation: fadeIn 0.28s ease-out;
 }
 
 /* ---- Slide up (for toasts) ---- */
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(100%); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .slide-up {
   animation: slideUp 0.3s ease-out forwards;
@@ -168,8 +139,14 @@ body {
 
 /* ---- Slide down (for toasts dismissal) ---- */
 @keyframes slideDown {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(100%); }
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
 }
 .slide-down {
   animation: slideDown 0.3s ease-in forwards;
@@ -177,16 +154,20 @@ body {
 
 /* ---- Card hover lift ---- */
 .card-hover {
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 .card-hover:hover {
-  transform: translateY(-1px);
+  transform: none;
   border-color: #3f3f46;
 }
 
 @layer base {
-  /* ---- Input styles (brutalist) ---- */
-  input, textarea, select {
+  /* ---- Input styles (shared) ---- */
+  input,
+  textarea,
+  select {
     background: transparent;
     border: 1px solid var(--border);
     color: inherit;
@@ -194,10 +175,13 @@ body {
     outline: none;
     transition: border-color 0.15s ease;
   }
-  input:focus, textarea:focus, select:focus {
+  input:focus,
+  textarea:focus,
+  select:focus {
     border-color: #52525b;
   }
-  input::placeholder, textarea::placeholder {
+  input::placeholder,
+  textarea::placeholder {
     color: var(--muted);
   }
 }
@@ -213,7 +197,7 @@ button {
   position: relative;
 }
 .tab-active::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: -1px;
   left: 0;
@@ -224,11 +208,11 @@ button {
 
 /* ---- Progress bar ---- */
 .progress-bar {
-  background: #27272a;
+  background: var(--border);
   overflow: hidden;
 }
 .progress-fill {
-  background: #fafafa;
+  background: var(--foreground);
   transition: width 0.5s ease;
 }
 .progress-fill-danger {
@@ -239,7 +223,7 @@ button {
 /* ---- Toast container ---- */
 .toast-container {
   position: fixed;
-  bottom: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 10000;

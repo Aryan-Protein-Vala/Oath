@@ -1,4 +1,7 @@
 "use client";
+import { calculateHouseCut } from "@/lib/utils";
+import {consequenceLabel,consequences} from "@/lib/consequences";
+import {Reaper} from "./ui/brand";
 
 import { useState, useEffect } from "react";
 import { ChevronRight, User, Users, Upload, Eye, XCircle, Shield, AlertTriangle, X, Copy, ExternalLink, Check, Loader2, MessageSquare, Clock, Lock } from "lucide-react";
@@ -87,8 +90,8 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
     return (
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-7 h-7 border-2 border-zinc-950 dark:border-zinc-800 animate-spin border-t-zinc-400 dark:border-t-zinc-500 rounded-full" />
-          <span className="text-[10px] font-mono font-bold text-zinc-600 dark:text-zinc-500 uppercase tracking-widest">
+          <div className="w-7 h-7 border-2 animate-spin border-t-zinc-400 dark:border-t-zinc-500 rounded-full" />
+          <span className="text-xs font-bold text-zinc-600 dark:text-zinc-500">
             Loading Oaths
           </span>
         </div>
@@ -100,19 +103,13 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
     return (
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="text-center max-w-sm">
-          <div className="text-6xl lg:text-8xl font-black text-zinc-300 dark:text-zinc-800 tracking-tighter leading-none mb-3">
-            NO<br />OATHS
-          </div>
-          <p className="text-sm font-bold text-zinc-800 dark:text-zinc-400 font-mono tracking-wide">
-            You have nothing at stake.
-          </p>
-          <p className="text-sm text-zinc-500 font-mono mt-1 mb-6">
-            That&apos;s the problem.
-          </p>
+          <div className="max-w-52 mx-auto"><Reaper/></div>
+          <h1 className="page-title">No active oaths</h1>
+          <p className="text-sm text-muted mt-3 mb-6">Even the Reaper is scrolling out of boredom.</p>
           {onCreateClick && (
             <button
               onClick={onCreateClick}
-              className="px-6 py-3.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs font-black uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-[4px_4px_0px_0px_rgba(9,9,11,1)] dark:shadow-none"
+              className="px-6 py-3.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs font-extrabold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all"
             >
               Swear Your First Oath
             </button>
@@ -129,15 +126,15 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
   const inFlightOaths = filteredOaths.filter((o) => !actionIds.has(o.id));
 
   return (
-    <div className="flex-1 min-h-0 flex overflow-hidden" suppressHydrationWarning>
+    <div className="journal flex-1 min-h-0 flex overflow-hidden" suppressHydrationWarning>
       {/* Sidebar — hidden on mobile when detail is shown */}
       <div className={`${
-        mobileShowDetail ? "hidden lg:flex" : "flex"
-      } lg:w-72 w-full border-r-2 border-zinc-950 dark:border-zinc-800/60 flex-col overflow-y-auto shrink-0 bg-white dark:bg-transparent`}>
-        <div className="border-b-2 border-zinc-950 dark:border-zinc-800/40 bg-zinc-100 dark:bg-zinc-900/50">
-          <div className="px-4 py-2.5 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800">
-            <span className="text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-400 uppercase tracking-widest">
-              Active Oaths ({filteredOaths.length})
+ mobileShowDetail ? "hidden lg:flex" : "flex"
+ } oath-index lg:w-80 w-full flex-col overflow-y-auto shrink-0 bg-white dark:bg-transparent`}>
+        <div className="bg-zinc-100 dark:bg-zinc-900/50">
+          <div className="px-4 py-2.5 flex items-center justify-between">
+            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-400">
+              My oaths <small>{filteredOaths.length}</small>
             </span>
           </div>
           <div className="flex items-center gap-1 px-3 py-2 overflow-x-auto scrollbar-none">
@@ -147,10 +144,10 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
                 <button
                   key={t}
                   onClick={() => setFilterType(t)}
-                  className={`px-2.5 py-1 text-[9px] lg:text-[10px] font-mono font-bold uppercase shrink-0 border transition-colors flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 text-xs font-bold shrink-0 transition-colors flex items-center gap-1.5 ${
                     filterType === t
-                      ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-                      : "border-zinc-300 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-500"
+                    ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 font-extrabold "
+                    : " text-zinc-600 dark:text-zinc-400 "
                   }`}
                 >
                   {t}
@@ -158,7 +155,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
               ))}
           </div>
         </div>
-        <div className="border-b-2 border-red-300 dark:border-red-950/60 bg-red-50/40 dark:bg-red-950/10">
+        <div className="bg-red-50/40 dark:bg-red-950/10">
           <div className="px-4 py-2 flex items-center gap-2">
             {actionItems.length > 0 ? (
               <>
@@ -166,12 +163,12 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600" />
                 </span>
-                <span className="text-[10px] font-mono font-black text-red-600 dark:text-red-500 uppercase tracking-widest">
-                  ACTION REQUIRED TODAY ({actionItems.length})
+                <span className="text-xs font-extrabold text-red-600 dark:text-red-500">
+                  Due today ({actionItems.length})
                 </span>
               </>
             ) : (
-              <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">All caught up</span>
+              <span className="text-xs font-bold text-zinc-500">All caught up</span>
             )}
           </div>
           {actionItems.map(({ oath, reason }) => (
@@ -188,8 +185,8 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
           ))}
         </div>
         {inFlightOaths.length > 0 && (
-          <div className="px-4 py-2 border-b border-zinc-200 dark:border-zinc-800 text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-widest">
-            IN FLIGHT ({inFlightOaths.length})
+          <div className="px-4 py-2 text-xs font-bold text-zinc-500">
+            Still breathing ({inFlightOaths.length})
           </div>
         )}
         {inFlightOaths.map((oath) => (
@@ -205,22 +202,23 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
           />
         ))}
         {filteredOaths.length === 0 && (
-          <div className="p-6 text-center text-xs font-mono text-zinc-500">
-            No active {filterType} oaths
+          <div className="p-6 text-center text-xs text-zinc-500">
+            {filterType === "all" ? "Your calendar is suspiciously free." : "No active " + filterType + " oaths"}
           </div>
         )}
+        <div className="track-note" aria-hidden="true"><Reaper/><span>Time’s ticking.</span></div>
       </div>
 
       {/* Main Countdown — hidden on mobile when list is shown */}
       {selectedOath && (
         <div className={`${
-          mobileShowDetail ? "flex" : "hidden lg:flex"
-        } flex-1 flex-col overflow-y-auto lg:overflow-hidden`}>
+ mobileShowDetail ? "flex" : "hidden lg:flex"
+ } flex-1 flex-col overflow-y-auto lg:overflow-hidden`}>
           {/* Mobile back button + Horizontal Swipeable Oath Switcher Pills */}
-          <div className="flex lg:hidden items-center gap-2 px-3 py-2 border-b-2 border-zinc-950 dark:border-zinc-800/60 bg-zinc-100 dark:bg-zinc-900/80 backdrop-blur-md shrink-0 sticky top-0 z-20 overflow-x-auto scrollbar-none">
+          <div className="flex lg:hidden items-center gap-2 px-3 py-2 bg-zinc-100 dark:bg-zinc-900/80 backdrop-blur-md shrink-0 sticky top-0 z-20 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setMobileShowDetail(false)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono font-black uppercase tracking-wider text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none shrink-0"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-extrabold text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-800 shrink-0"
             >
               <ChevronRight className="w-3 h-3 rotate-180" />
               List
@@ -233,10 +231,10 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
                   <button
                     key={o.id}
                     onClick={() => setSelectedOathId(o.id)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono font-bold truncate max-w-[160px] shrink-0 border-2 transition-colors ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold truncate max-w-[160px] shrink-0 transition-colors ${
                       isCurrentPill
-                        ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
-                        : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700"
+                      ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 "
+                      : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 "
                     }`}
                   >
                     {isUrgentPill && (
@@ -462,18 +460,19 @@ function ActionRequiredRow({ oath, reason, isSelected, onClick }: { oath: Oath; 
     <button
       onClick={onClick}
       suppressHydrationWarning
-      className={`w-full text-left px-4 py-2 border-b border-red-200 dark:border-red-950/40 transition-all ${
+      aria-current={isSelected}
+      className={`entry w-full text-left px-4 py-2 transition-all ${
         isSelected
-          ? "bg-red-50 dark:bg-red-950/30 shadow-[inset_4px_0_0_0_rgba(220,38,38,1)]"
-          : "hover:bg-red-50/60 dark:hover:bg-red-950/20"
+        ? "bg-red-50 dark:bg-red-950/30 "
+        : "hover:bg-red-50/60 dark:hover:bg-red-950/20"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate leading-tight">{oath.oath_statement}</p>
-          <p className="text-[10px] font-mono font-bold text-red-600 dark:text-red-500 uppercase truncate mt-0.5">{reason.reason}</p>
+          <p className="text-xs font-bold text-red-600 dark:text-red-500 truncate mt-0.5">{reason.reason}</p>
         </div>
-        <span className="text-[10px] font-mono font-black stake-number text-red-600 dark:text-red-500 shrink-0">{reason.timeLabel}</span>
+        <span className="text-xs font-extrabold stake-number text-red-600 dark:text-red-500 shrink-0">{reason.timeLabel}</span>
       </div>
     </button>
   );
@@ -496,16 +495,17 @@ function OathListItem({ oath, isSelected, isReferee, onClick }: { oath: Oath; is
     <button
       onClick={onClick}
       suppressHydrationWarning
-      className={`w-full text-left px-4 py-3.5 border-b-2 border-zinc-200 dark:border-zinc-800/30 transition-all ${
+      aria-current={isSelected}
+      className={`entry w-full text-left px-4 py-3.5 transition-all ${
         isSelected
-          ? "bg-zinc-200 dark:bg-zinc-900/80 shadow-[inset_4px_0_0_0_rgba(220,38,38,1)]"
-          : "hover:bg-zinc-100 dark:hover:bg-zinc-900/40"
+        ? "bg-zinc-200 dark:bg-zinc-900/80 "
+        : "hover:bg-zinc-100 dark:hover:bg-zinc-900/40"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           {isReferee && (
-            <span className="inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase tracking-widest px-1.5 py-0.5 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 mb-1 border border-zinc-950 dark:border-zinc-700">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold px-1.5 py-0.5 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 mb-1">
               <Shield className="w-2.5 h-2.5" /> REFEREE
             </span>
           )}
@@ -514,12 +514,12 @@ function OathListItem({ oath, isSelected, isReferee, onClick }: { oath: Oath; is
           </p>
           <div className="flex items-center gap-2 mt-1.5">
             <span className="text-zinc-500">{typeIcon}</span>
-            <span className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 uppercase font-semibold">
+            <span className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">
               {isReferee ? `Refereeing @${oath.creator?.username || "Challenger"}` : oath.oath_type}
             </span>
             <span className="text-zinc-400">·</span>
-            <span className="text-[10px] font-mono font-black text-zinc-800 dark:text-zinc-300 stake-number">
-              {isReferee
+            <span className="text-xs font-extrabold text-zinc-800 dark:text-zinc-300 stake-number">
+              {!oath.stake_amount ? consequenceLabel(oath.consequence_type) : isReferee
                 ? `Challenger: ${utilsFormatCurrency(oath.stake_amount, region)}`
                 : utilsFormatCurrency(oath.stake_amount, region)}
             </span>
@@ -527,11 +527,11 @@ function OathListItem({ oath, isSelected, isReferee, onClick }: { oath: Oath; is
         </div>
         <div className="flex flex-col items-end shrink-0">
           {oath.status === "pending" ? (
-            <span className="text-[9px] font-mono font-black uppercase text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 px-1.5 py-0.5 border border-amber-500/50">
+            <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 px-1.5 py-0.5">
               PENDING
             </span>
           ) : (
-            <span className={`text-[10px] font-mono font-black stake-number ${time.isUrgent ? "text-red-600 dark:text-red-500" : "text-zinc-600 dark:text-zinc-400"}`}>
+            <span className={`text-xs font-extrabold stake-number ${time.isUrgent ? "text-red-600 dark:text-red-500" : "text-zinc-600 dark:text-zinc-400"}`}>
               {time.isExpired ? "EXP" : time.days > 0 ? `${time.days}d` : time.hours > 0 ? `${time.hours}h` : `${time.minutes}m`}
             </span>
           )}
@@ -628,36 +628,33 @@ function OathCountdownCard({
   const progressPercent = isPendingAcceptance ? 0 : Math.min(100, Math.max(0, (progressElapsed / progressTotal) * 100));
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center py-6 lg:py-8 px-4 lg:px-8 relative overflow-y-auto bg-zinc-50 dark:bg-transparent" suppressHydrationWarning>
-      {/* Crimson glow when urgent */}
-      {timeState.isUrgent && !isPendingAcceptance && (
-        <div className="absolute inset-0 pointer-events-none crimson-glow" />
-      )}
+    <div className="oath-page flex-1 flex flex-col items-center py-6 lg:py-8 px-4 lg:px-8 relative overflow-y-auto bg-zinc-50 dark:bg-transparent" suppressHydrationWarning>
+
 
       <div className="w-full max-w-xl my-auto flex flex-col items-center">
         {/* Status badges & Header row */}
         <div className="w-full flex items-center justify-between mb-4 px-1">
           {isReferee ? (
-            <p className="text-[10px] font-mono text-zinc-700 dark:text-zinc-300 uppercase tracking-[0.2em] font-black flex items-center gap-1.5">
+            <p className="text-xs text-zinc-700 dark:text-zinc-300 font-extrabold flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-zinc-900 dark:text-zinc-100 shrink-0" />
               REFEREE FOR @{oath.creator?.username || "CHALLENGER"}
             </p>
           ) : (
-            <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 uppercase tracking-[0.2em] font-bold">
-              I swore to
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-bold">
+              Past me swore to
             </p>
           )}
           <div className="flex items-center gap-2">
-            <span className={`text-[9px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 border ${
-              oath.status === "active" ? "border-zinc-400 dark:border-zinc-700 text-zinc-700 dark:text-zinc-400" : "border-red-600 text-red-600"
-            }`}>
+            <span className={`text-xs font-bold px-2.5 py-1 ${
+ oath.status === "active" ? " text-zinc-700 dark:text-zinc-400" : " text-red-600"
+ }`}>
               {oath.status}
             </span>
-            <span className={`text-[9px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border-2 ${
-              isReferee
-                ? "border-zinc-950 dark:border-zinc-700 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
-                : "text-zinc-700 dark:text-zinc-300 border-zinc-950 dark:border-zinc-800"
-            }`}>
+            <span className={`text-xs font-extrabold px-2.5 py-1 ${
+ isReferee
+ ? " bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 "
+ : "text-zinc-700 dark:text-zinc-300 "
+ }`}>
               {isReferee ? "REFEREE" : oath.verification_method.replace(/_/g, " ")}
             </span>
           </div>
@@ -665,11 +662,11 @@ function OathCountdownCard({
 
         {/* Oath text */}
         <div className="text-center mb-6 max-w-xl w-full">
-          <h1 className="text-2xl lg:text-3xl font-black text-zinc-950 dark:text-zinc-50 tracking-tight leading-tight">
+          <h1 className="text-2xl lg:text-3xl font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight leading-tight">
             {oath.oath_statement}
           </h1>
           {oath.oath_type === "duo" && !isReferee && (
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-2 font-mono font-bold">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-2 font-bold">
               vs @{oath.creator_id === user?.id ? (oath.opponent?.username || "Opponent") : (oath.creator?.username || "Challenger")}
             </p>
           )}
@@ -686,12 +683,12 @@ function OathCountdownCard({
               return (
                 <div
                   key={idx}
-                  className={`w-7 h-7 lg:w-8 lg:h-8 flex items-center justify-center border font-mono text-[9px] font-bold ${
+                  className={`w-7 h-7 lg:w-8 lg:h-8 flex items-center justify-center text-xs font-bold ${
                     isDone
-                      ? "bg-emerald-500 text-white border-emerald-600"
-                      : isCurrent
-                      ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 border-zinc-950 dark:border-white ring-2 ring-red-600"
-                      : "bg-zinc-100 dark:bg-zinc-900 text-zinc-400 border-zinc-300 dark:border-zinc-800"
+                    ? "bg-emerald-500 text-white "
+                    : isCurrent
+                    ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 ring-2 ring-red-600"
+                    : "bg-zinc-100 dark:bg-zinc-900 text-zinc-400 "
                   }`}
                 >
                   D{dayNum}
@@ -699,7 +696,7 @@ function OathCountdownCard({
               );
             })}
           </div>
-          <p className="text-[11px] font-mono font-bold text-zinc-700 dark:text-zinc-300">
+          <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
             DAY {currentDay} OF {totalDays} · {oath.current_streak ?? 0} DAY STREAK
           </p>
         </div>
@@ -707,8 +704,8 @@ function OathCountdownCard({
 
       {/* Squad Member Roster & Individual Streaks */}
       {(oath.oath_type === "squad" || oath.oath_type === "lobby") && oath.members && oath.members.length > 0 && (
-        <div className="mb-6 w-full max-w-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-3">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 mb-2">
+        <div className="mb-6 w-full max-w-md bg-zinc-100 dark:bg-zinc-900 p-3">
+          <p className="text-xs font-bold text-zinc-500 mb-2">
             Squad Roster & Streaks ({oath.members.length})
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
@@ -722,23 +719,23 @@ function OathCountdownCard({
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between px-2.5 py-1.5 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono"
+                  className="flex items-center justify-between px-2.5 py-1.5 bg-white dark:bg-zinc-950 text-xs"
                 >
                   <span className="font-bold truncate text-zinc-900 dark:text-zinc-100 max-w-[110px]">
                     @{m.user?.username || "member"}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
+                    <span className="text-xs font-bold px-1.5 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
                       D{m.current_day ?? 1}
                     </span>
                     {m.status === "invited" ? (
-                      <span className="text-[9px] font-black text-amber-500 uppercase">Invited</span>
+                      <span className="text-xs font-extrabold text-amber-500">Invited</span>
                     ) : isMemberVerifiedToday ? (
-                      <span className="text-[9px] font-black text-emerald-600 uppercase">Verified</span>
+                      <span className="text-xs font-extrabold text-emerald-600">Verified</span>
                     ) : hasPending ? (
-                      <span className="text-[9px] font-black text-amber-500 uppercase">In Review</span>
+                      <span className="text-xs font-extrabold text-amber-500">In Review</span>
                     ) : (
-                      <span className="text-[9px] font-black text-zinc-400 uppercase">Pending</span>
+                      <span className="text-xs font-extrabold text-zinc-400">Pending</span>
                     )}
                   </div>
                 </div>
@@ -750,82 +747,82 @@ function OathCountdownCard({
 
       {/* Countdown or Pending Acceptance Banner */}
       {isPendingAcceptance ? (
-        <div className="w-full max-w-md p-5 mb-6 border-2 border-zinc-950 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 text-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-none">
+        <div className="w-full max-w-md p-5 mb-6 bg-white dark:bg-zinc-900/60 text-center">
           {oath.oath_type === "duo" ? (
             isDuoOpponentVerifier ? (
               <div className="space-y-3">
-                <span className="inline-block text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border border-amber-600 text-amber-600 bg-amber-50 dark:bg-amber-950/30">
+                <span className="inline-block text-xs font-extrabold px-2.5 py-1 text-amber-600 bg-amber-50 dark:bg-amber-950/30">
                   DUO CHALLENGE INVITE RECEIVED
                 </span>
-                <p className="text-base font-black text-zinc-950 dark:text-zinc-50">
+                <p className="text-base font-extrabold text-zinc-950 dark:text-zinc-50">
                   @{oath.creator?.username || "Challenger"} challenged you to a duel!
                 </p>
-                <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                  Stake: {utilsFormatCurrency(oath.stake_amount, region)} · Countdown timer will begin once you accept.
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {oath.stake_amount>0? "Stake: "+utilsFormatCurrency(oath.stake_amount, region):consequenceLabel(oath.consequence_type)} · The clock starts when you accept.
                 </p>
                 <button
                   type="button"
                   onClick={() => onAcceptChallenge?.(oath, "duo")}
-                  className="px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-black uppercase tracking-tight text-xs border-2 border-zinc-950 dark:border-transparent hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-0.5"
+                  className="px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-extrabold tracking-tight text-xs hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all active:translate-y-0.5"
                 >
-                  Accept Duo Challenge ({utilsFormatCurrency(oath.stake_amount, region)})
+                  Accept Duo Challenge {oath.stake_amount>0&&"("+utilsFormatCurrency(oath.stake_amount,region)+")"}
                 </button>
               </div>
             ) : (
               <div className="space-y-2">
-                <span className="inline-block text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
+                <span className="inline-block text-xs font-extrabold px-2.5 py-1 text-zinc-600 dark:text-zinc-400">
                   WAITING FOR OPPONENT ACCEPTANCE
                 </span>
-                <p className="text-xs font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
+                <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
                   Challenge sent to @{oath.opponent?.username || "opponent"}.
                 </p>
-                <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                  The Day 1 countdown timer will officially begin the moment your opponent accepts and locks their stake.
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Day 1 starts when they accept. Staring at this screen won’t scare them into it.
                 </p>
               </div>
             )
           ) : oath.oath_type === "squad" ? (
             isSquadInvitedMember ? (
               <div className="space-y-3">
-                <span className="inline-block text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border border-amber-600 text-amber-600 bg-amber-50 dark:bg-amber-950/30">
+                <span className="inline-block text-xs font-extrabold px-2.5 py-1 text-amber-600 bg-amber-50 dark:bg-amber-950/30">
                   SQUAD INVITATION RECEIVED
                 </span>
-                <p className="text-base font-black text-zinc-950 dark:text-zinc-50">
+                <p className="text-base font-extrabold text-zinc-950 dark:text-zinc-50">
                   You are invited to join @{oath.creator?.username || "Leader"}&apos;s squad!
                 </p>
-                <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                  Buy-in: {utilsFormatCurrency(oath.stake_amount, region)} · Challenge starts once everyone joins.
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {oath.stake_amount>0?"Buy-in: "+utilsFormatCurrency(oath.stake_amount,region):consequenceLabel(oath.consequence_type)} · Starts when everyone joins.
                 </p>
                 <button
                   type="button"
                   onClick={() => onAcceptChallenge?.(oath, "squad")}
-                  className="px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-black uppercase tracking-tight text-xs border-2 border-zinc-950 dark:border-transparent hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-0.5"
+                  className="px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-extrabold tracking-tight text-xs hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all active:translate-y-0.5"
                 >
-                  Join Squad ({utilsFormatCurrency(oath.stake_amount, region)})
+                  Join Squad {oath.stake_amount>0&&"("+utilsFormatCurrency(oath.stake_amount,region)+")"}
                 </button>
               </div>
             ) : (
               <div className="space-y-2">
-                <span className="inline-block text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
+                <span className="inline-block text-xs font-extrabold px-2.5 py-1 text-zinc-600 dark:text-zinc-400">
                   WAITING FOR ALL SQUAD MEMBERS TO JOIN ({oath.members?.filter(m => m.status === 'joined').length || 1}/{oath.members?.length || oath.min_players || 2} JOINED)
                 </span>
-                <p className="text-xs font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
+                <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
                   All invited friends must accept before Day 1 begins.
                 </p>
-                <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                  Countdown timer is paused and will start only once everyone has accepted their invitations.
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  The group chat is about to earn its keep.
                 </p>
               </div>
             )
           ) : (
             <div className="space-y-2">
-              <span className="inline-block text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
+              <span className="inline-block text-xs font-extrabold px-2.5 py-1 text-zinc-600 dark:text-zinc-400">
                 WAITING FOR LOBBY TO FILL ({oath.members?.filter(m => m.status === 'joined').length || 1}/{oath.min_players ?? 2} PLAYERS)
               </span>
-              <p className="text-xs font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
+              <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed font-bold">
                 Lobby auto-starts when {oath.min_players ?? 2} players have joined.
               </p>
-              <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 The timer will begin as soon as minimum players are reached.
               </p>
             </div>
@@ -834,21 +831,21 @@ function OathCountdownCard({
       ) : (
         <>
           {/* Countdown Header */}
-          <div className="text-center mb-2">
-            <span className={`text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 border ${
-              timeState.isUrgent
-                ? "border-red-600 text-red-600 bg-red-50 dark:bg-red-950/30"
-                : "border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400"
-            }`}>
-              {isDaily ? `DAY ${currentDay} OF ${totalDays} · TIME REMAINING TODAY` : "TIME REMAINING UNTIL DEADLINE"}
+          <div className="timer-label text-center mb-2">
+            <span className={`text-xs font-extrabold px-2.5 py-1 ${
+ timeState.isUrgent
+ ? " text-red-600 bg-red-50 dark:bg-red-950/30"
+ : " text-zinc-600 dark:text-zinc-400"
+ }`}>
+              {isDaily ? `Day ${currentDay} of ${totalDays} · Time left today` : "Time left"}
             </span>
           </div>
 
           {/* Countdown */}
           <div className="mb-6 w-full flex flex-col items-center">
             {timeState.isExpired ? (
-              <p className="text-7xl sm:text-8xl font-black text-red-600 timer-display urgent-pulse tracking-tighter">
-                EXPIRED
+              <p className="text-7xl sm:text-8xl font-extrabold text-red-600 timer-display urgent-pulse tracking-tighter">
+                Expired
               </p>
             ) : (
               <div className="flex items-baseline justify-center w-full gap-1 sm:gap-2">
@@ -865,10 +862,10 @@ function OathCountdownCard({
                 <TimeUnit value={timeState.seconds} label="SEC" large={timeState.days === 0} urgent={timeState.isUrgent && timeState.days === 0} />
               </div>
             )}
-            <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mt-2 text-center">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2 text-center">
               {isDaily
                 ? `Daily proof window · Resets at 12:00 AM local midnight (${Intl.DateTimeFormat().resolvedOptions().timeZone || "local"}) · Final: ${new Date(oath.deadline).toLocaleDateString()}`
-                : `Single verification · Complete deadline: ${new Date(oath.deadline).toLocaleDateString()}`}
+                : `Proof due ${new Date(oath.deadline).toLocaleDateString()}`}
             </p>
           </div>
         </>
@@ -876,15 +873,15 @@ function OathCountdownCard({
 
       {/* Needs more proof alert for challenger */}
       {needsMoreProof && (
-        <div className="w-full max-w-md p-3.5 mb-6 bg-red-50 dark:bg-red-950/20 border-2 border-red-600 dark:border-red-500/30 text-left shadow-[2px_2px_0px_0px_rgba(220,38,38,1)] dark:shadow-none fade-in">
-          <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-mono font-bold text-xs uppercase mb-1">
+        <div className="w-full max-w-md p-3.5 mb-6 bg-red-50 dark:bg-red-950/20 text-left fade-in">
+          <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold text-xs mb-1">
             <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
             Reviewer Requested More Proof:
           </div>
-          <p className="text-xs font-mono text-zinc-900 dark:text-zinc-100 italic mb-2 leading-relaxed">
+          <p className="text-xs text-zinc-900 dark:text-zinc-100 italic mb-2 leading-relaxed">
             &ldquo;{latestProof?.review_note || "Please submit clearer evidence."}&rdquo;
           </p>
-          <p className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
             Please re-upload clearer evidence before today&apos;s deadline expires.
           </p>
         </div>
@@ -894,27 +891,23 @@ function OathCountdownCard({
       <div className="text-center mb-6">
         {oath.stake_amount > 0 ? (
           <>
-            <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-500 uppercase tracking-[0.2em] font-bold mb-1">
+            <p className="text-xs text-zinc-500 dark:text-zinc-500 font-bold mb-1">
               {isReferee ? `At stake by @${oath.creator?.username || "Challenger"}` : "At stake"}
             </p>
-            <p className="text-4xl sm:text-5xl font-black text-zinc-950 dark:text-zinc-50 stake-number tracking-tight">
+            <p className="text-4xl sm:text-5xl font-extrabold text-zinc-950 dark:text-zinc-50 stake-number tracking-tight">
               {utilsFormatCurrency(oath.stake_amount, region)}
             </p>
             {isReferee && (
-              <p className="text-[10px] font-mono text-zinc-600 dark:text-zinc-400 font-bold mt-1">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 font-bold mt-1">
                 You have $0 at risk · Challenger is held accountable by you
               </p>
             )}
           </>
         ) : (
           <>
-            <p className="text-[10px] font-mono text-zinc-500 dark:text-zinc-500 uppercase tracking-[0.2em] font-bold mb-1">Consequence</p>
-            <p className="text-2xl sm:text-3xl font-black text-red-600 dark:text-red-500 tracking-tight uppercase">
-              {oath.consequence_type === "social_ransom"
-                ? "Social Ransom"
-                : oath.consequence_type === "public_shame"
-                ? "Wall of Shame"
-                : "Social Stigma"}
+            <p className="text-xs text-zinc-500 dark:text-zinc-500 font-bold mb-1">Consequence</p>
+            <p className="text-2xl sm:text-3xl font-extrabold text-red-600 dark:text-red-500 tracking-tight">
+              {consequenceLabel(oath.consequence_type)}
             </p>
           </>
         )}
@@ -929,10 +922,10 @@ function OathCountdownCard({
           />
         </div>
         <div className="flex justify-between mt-1.5">
-          <span className="text-[9px] font-mono text-zinc-600 dark:text-zinc-500">
+          <span className="text-xs text-zinc-600 dark:text-zinc-500">
             Started {formatRelativeTime(oath.created_at)}
           </span>
-          <span className="text-[9px] font-mono text-zinc-600 dark:text-zinc-500">
+          <span className="text-xs text-zinc-600 dark:text-zinc-500">
             {Math.round(progressPercent)}% elapsed
           </span>
         </div>
@@ -946,20 +939,20 @@ function OathCountdownCard({
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 w-full max-w-md px-3 sm:px-2 mt-4 sm:mt-6">
               <button
                 onClick={onOpenChat}
-                className="relative flex items-center gap-2 px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 border-2 border-zinc-950 dark:border-transparent text-sm font-black tracking-tight uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none transition-all active:translate-y-0.5"
+                className="relative flex items-center gap-2 px-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-sm font-extrabold tracking-tight transition-all active:translate-y-0.5"
               >
                 <MessageSquare className="w-4 h-4" />
                 Chat and Proof
                 {hasPendingProof && (
                   <span className="absolute -top-1.5 -right-1.5 flex h-3 w-3">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600 border-2 border-white dark:border-zinc-950" />
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
                   </span>
                 )}
               </button>
               <button
                 onClick={onViewDetails}
-                className="flex items-center gap-2 px-5 py-3 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-zinc-300 text-sm font-bold tracking-tight hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                className="flex items-center gap-2 px-5 py-3 text-zinc-900 dark:text-zinc-300 text-sm font-bold tracking-tight hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
               >
                 <Eye className="w-4 h-4" />
                 Details
@@ -1011,7 +1004,7 @@ function OathCountdownCard({
             {isExpired && oath.status === "active" ? (
               <button
                 onClick={onForfeit}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white border-2 border-red-700 text-sm font-black tracking-tight uppercase hover:bg-red-700 transition-colors shadow-[2px_2px_0px_0px_rgba(220,38,38,1)]"
+                className="flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white text-sm font-extrabold tracking-tight hover:bg-red-700 transition-colors"
               >
                 <XCircle className="w-3.5 h-3.5" />
                 Resolve Expired (Forfeit)
@@ -1020,20 +1013,20 @@ function OathCountdownCard({
               <>
                 <button
                   onClick={onOpenChat}
-                  className="relative flex items-center gap-2 px-5 py-2.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 border-2 border-zinc-950 dark:border-transparent text-sm font-black tracking-tight uppercase transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none active:translate-y-0.5"
+                  className="relative flex items-center gap-2 px-5 py-2.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-sm font-extrabold tracking-tight transition-all active:translate-y-0.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   {chatProofLabel}
                   {(hasProofToReview || needsMoreProof) && (
                     <span className="absolute -top-1.5 -right-1.5 flex h-3 w-3">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600 border-2 border-white dark:border-zinc-950" />
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
                     </span>
                   )}
                 </button>
                 <button
                   onClick={onViewDetails}
-                  className="flex items-center gap-2 px-5 py-2.5 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-zinc-300 text-sm font-bold tracking-tight hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                  className="flex items-center gap-2 px-5 py-2.5 text-zinc-900 dark:text-zinc-300 text-sm font-bold tracking-tight hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   Details
@@ -1041,7 +1034,7 @@ function OathCountdownCard({
                 {isPendingAcceptance && isDuoOpponentVerifier && (
                   <button
                     onClick={() => onAcceptChallenge?.(oath, "duo")}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 border-2 border-amber-600 text-sm font-black tracking-tight uppercase transition-all shadow-[2px_2px_0px_0px_rgba(217,119,6,1)] active:translate-y-0.5"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 text-sm font-extrabold tracking-tight transition-all active:translate-y-0.5"
                   >
                     Accept Challenge
                   </button>
@@ -1049,7 +1042,7 @@ function OathCountdownCard({
                 {isPendingAcceptance && isSquadInvitedMember && (
                   <button
                     onClick={() => onAcceptChallenge?.(oath, "squad")}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 border-2 border-amber-600 text-sm font-black tracking-tight uppercase transition-all shadow-[2px_2px_0px_0px_rgba(217,119,6,1)] active:translate-y-0.5"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 text-sm font-extrabold tracking-tight transition-all active:translate-y-0.5"
                   >
                     Join Squad
                   </button>
@@ -1058,10 +1051,10 @@ function OathCountdownCard({
                   <button
                     onClick={onForfeit}
                     disabled={!isActionable}
-                    className={`flex items-center gap-2 px-4 py-2.5 border-2 text-xs font-black uppercase tracking-tight transition-colors shadow-[2px_2px_0px_0px_rgba(220,38,38,1)] dark:shadow-none ${
+                    className={`flex items-center gap-2 px-4 py-2.5 text-xs font-extrabold tracking-tight transition-colors ${
                       isActionable
-                        ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                        : "border-zinc-300 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed shadow-none"
+                      ? " text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      : " text-zinc-400 dark:text-zinc-600 cursor-not-allowed "
                     }`}
                   >
                     <XCircle className="w-3.5 h-3.5" />
@@ -1073,11 +1066,11 @@ function OathCountdownCard({
                     onClick={async () => {
                       const confirmed = await confirmAction({
                         title: "Cancel Pending Oath?",
-                        message: "Cancel this pending invitation and reclaim your locked stake back to your wallet balance?",
-                        confirmLabel: "Cancel Oath & Refund Stake",
+                        message: "Cancel this pending invitation?",
+                        confirmLabel: oath.stake_amount ? "Cancel and refund stake" : "Cancel oath",
                         cancelLabel: "Keep Waiting",
                         variant: "danger",
-                        dangerWarning: "Your locked escrow will be refunded to your wallet immediately.",
+                        dangerWarning: oath.stake_amount ? "Your stake will be refunded. The fee is non-refundable." : undefined,
                       });
                       if (!confirmed) return;
 
@@ -1085,10 +1078,10 @@ function OathCountdownCard({
                       if (error) {
                         showToast(error, "error");
                       } else {
-                        showToast("Oath cancelled and escrow refunded to your balance.", "success");
+                        showToast(oath.stake_amount?"Oath cancelled and stake refunded.":"Oath cancelled.", "success");
                       }
                     }}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-red-600 text-white text-xs font-black uppercase tracking-tight hover:bg-red-700 transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-none"
+                    className="flex items-center gap-1.5 px-4 py-2.5 bg-red-600 text-white text-xs font-extrabold tracking-tight hover:bg-red-700 transition-colors"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     Cancel
@@ -1107,10 +1100,10 @@ function OathCountdownCard({
 function TimeUnit({ value, label, large, urgent }: { value: number; label: string; large?: boolean; urgent?: boolean }) {
   return (
     <div className="flex flex-col items-center">
-      <span className={`font-black timer-display ${large ? "text-4xl sm:text-6xl md:text-7xl" : "text-3xl sm:text-5xl md:text-6xl"} ${urgent ? "text-red-600 dark:text-red-500" : "text-zinc-950 dark:text-zinc-50"}`}>
+      <span className={`font-extrabold timer-display ${large ? "text-4xl sm:text-6xl md:text-7xl" : "text-3xl sm:text-5xl md:text-6xl"} ${urgent ? "text-red-600 dark:text-red-500" : "text-zinc-950 dark:text-zinc-50"}`}>
         {padZero(value)}
       </span>
-      <span className={`text-[8px] font-mono tracking-[0.3em] mt-1 font-bold ${urgent ? "text-red-600" : "text-zinc-500 dark:text-zinc-500"}`}>
+      <span className={`text-xs mt-1 font-bold ${urgent ? "text-red-600" : "text-zinc-500 dark:text-zinc-500"}`}>
         {label}
       </span>
     </div>
@@ -1119,7 +1112,7 @@ function TimeUnit({ value, label, large, urgent }: { value: number; label: strin
 
 function Sep({ urgent, large }: { urgent?: boolean; large?: boolean }) {
   return (
-    <span className={`${large ? "text-3xl sm:text-5xl md:text-6xl" : "text-2xl sm:text-4xl md:text-5xl"} font-black mb-3 sm:mb-6 ${urgent ? "text-red-600 urgent-pulse" : "text-zinc-400 dark:text-zinc-700"}`}>
+    <span className={`${large ? "text-3xl sm:text-5xl md:text-6xl" : "text-2xl sm:text-4xl md:text-5xl"} font-extrabold mb-3 sm:mb-6 ${urgent ? "text-red-600 urgent-pulse" : "text-zinc-400 dark:text-zinc-700"}`}>
       :
     </span>
   );
@@ -1143,53 +1136,53 @@ function OathDetailsModal({ oath, onClose }: { oath: Oath; onClose: () => void }
       aria-labelledby="details-modal-title"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
     >
-      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-        <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-4 mb-4">
+      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain bg-white dark:bg-[#0a0a0f] p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in">
+        <div className="flex items-center justify-between pb-4 mb-4">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-red-600" />
-            <h3 id="details-modal-title" className="text-base font-black text-zinc-950 dark:text-zinc-50 uppercase tracking-tight">Oath Details</h3>
+            <h3 id="details-modal-title" className="text-base font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">Oath Details</h3>
           </div>
-          <button onClick={onClose} aria-label="Close details" className="p-2 -mr-1 min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+          <button onClick={onClose} aria-label="Close details" className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="space-y-4 text-left">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold block mb-1">Statement</span>
-            <p className="text-lg font-black text-zinc-900 dark:text-zinc-100 leading-snug">&ldquo;{oath.oath_statement}&rdquo;</p>
+            <span className="text-xs text-zinc-500 font-bold block mb-1">Statement</span>
+            <p className="text-lg font-extrabold text-zinc-900 dark:text-zinc-100 leading-snug">&ldquo;{oath.oath_statement}&rdquo;</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-y-2 border-zinc-200 dark:border-zinc-800 py-3">
+          <div className="grid grid-cols-2 gap-3 py-3">
             <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold block">Type</span>
-              <span className="text-sm font-mono font-black text-zinc-900 dark:text-zinc-200 uppercase">{oath.oath_type}</span>
+              <span className="text-xs text-zinc-500 font-bold block">Type</span>
+              <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-200">{oath.oath_type}</span>
             </div>
             <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold block">Consequence</span>
-              <span className="text-sm font-mono font-black text-zinc-900 dark:text-zinc-200 uppercase">{oath.consequence_type.replace(/_/g, " ")}</span>
+              <span className="text-xs text-zinc-500 font-bold block">Consequence</span>
+              <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-200">{consequenceLabel(oath.consequence_type)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold block">Stake Locked</span>
-              <span className="text-sm font-mono font-black text-zinc-900 dark:text-zinc-200">{utilsFormatCurrency(oath.stake_amount, region)}</span>
+              <span className="text-xs text-zinc-500 font-bold block">Stake Locked</span>
+              <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-200">{utilsFormatCurrency(oath.stake_amount, region)}</span>
             </div>
             <div>
-              <span className="text-[10px] font-mono uppercase text-zinc-500 font-bold block">Oath Fee</span>
-              <span className="text-sm font-mono font-black text-zinc-900 dark:text-zinc-200">
-                {oath.stake_amount > 0 ? `${utilsFormatCurrency(oath.stake_amount * 0.10, region)} (10%)` : "No Fee"}
+              <span className="text-xs text-zinc-500 font-bold block">Oath Fee</span>
+              <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-200">
+                {oath.stake_amount > 0 ? `${utilsFormatCurrency(calculateHouseCut(oath.stake_amount), region)} (10%)` : "No Fee"}
               </span>
             </div>
           </div>
 
           {oath.social_ransom_phone && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-300 dark:border-red-900 text-xs font-mono text-red-700 dark:text-red-400">
+            <div className="p-3 bg-red-50 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
               <span className="font-bold">Social Ransom Target:</span> {oath.social_ransom_phone}
               {oath.social_ransom_message && <p className="mt-1 italic">&ldquo;{oath.social_ransom_message}&rdquo;</p>}
             </div>
           )}
 
           {oath.nominee_email && (
-            <div className="p-3 bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-mono flex items-center justify-between gap-2">
+            <div className="p-3 bg-zinc-100 dark:bg-zinc-900 text-xs flex items-center justify-between gap-2">
               <div>
                 <span className="font-bold text-zinc-700 dark:text-zinc-300">Nominee Referee:</span> {oath.nominee_email}
               </div>
@@ -1202,21 +1195,21 @@ function OathDetailsModal({ oath, onClose }: { oath: Oath; onClose: () => void }
                     showToast("Referee verification link copied!", "success");
                   }
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-white dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors shrink-0"
               >
                 <Copy className="w-3 h-3" /> Copy Link
               </button>
             </div>
           )}
 
-          <div className="text-[11px] font-mono text-zinc-500">
+          <div className="text-xs text-zinc-500">
             Deadline: {new Date(oath.deadline).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
           </div>
         </div>
 
         <button
           onClick={onClose}
-          className="w-full mt-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs font-black uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors"
+          className="w-full mt-6 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-xs font-extrabold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors"
         >
           Close
         </button>
@@ -1252,7 +1245,7 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
       if (isFiat) {
         showToast("Oath forfeited. Stake forfeited to penalty escrow.", "error", 6000);
       } else {
-        showToast("Oath forfeited. Marked as failed on your profile and Wall of Shame.", "error", 6000);
+        showToast("Oath forfeited. Marked as failed on your profile.", "error", 6000);
       }
       onForfeited();
     }
@@ -1265,10 +1258,10 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
       aria-labelledby="forfeit-modal-title"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-red-600 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(220,38,38,1)] dark:shadow-none text-left">
+      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left">
         <div className="flex items-center gap-2 mb-3 text-red-600">
           <AlertTriangle className="w-6 h-6" />
-          <h3 id="forfeit-modal-title" className="text-lg font-black uppercase tracking-tight">Forfeit Oath</h3>
+          <h3 id="forfeit-modal-title" className="text-lg font-extrabold tracking-tight">Forfeit Oath</h3>
         </div>
 
         <p className="text-sm font-bold text-zinc-800 dark:text-zinc-300 mb-2">
@@ -1276,57 +1269,57 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
         </p>
 
         {isFiat ? (
-          <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
             Forfeiting immediately terminates this oath. Your locked stake of{" "}
-            <strong className="text-red-600 dark:text-red-500 font-bold">{utilsFormatCurrency(oath.stake_amount, region)}</strong> will be permanently forfeited, and your excuse will be posted to the Wall of Shame.
+            <strong className="text-red-600 dark:text-red-500 font-bold">{utilsFormatCurrency(oath.stake_amount, region)}</strong> will be permanently forfeited.
           </p>
         ) : oath.consequence_type === "social_ransom" ? (
           <div className="mb-4 space-y-2">
-            <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Forfeiting immediately concludes your oath as failed. Your saved Social Ransom consequence is revealed below:
             </p>
-            <div className="p-3 bg-red-50 dark:bg-red-950/30 border-2 border-red-600 text-xs font-mono space-y-1.5">
-              <div className="flex justify-between items-center text-[10px] uppercase font-bold text-red-600">
+            <div className="p-3 bg-red-50 dark:bg-red-950/30 text-xs space-y-1.5">
+              <div className="flex justify-between items-center text-xs font-bold text-red-600">
                 <span>Emergency Contact:</span>
-                <span className="font-mono text-zinc-900 dark:text-zinc-100">{oath.social_ransom_phone || "Saved contact"}</span>
+                <span className="text-zinc-900 dark:text-zinc-100">{oath.social_ransom_phone || "Saved contact"}</span>
               </div>
-              <div className="pt-1 border-t border-red-200 dark:border-red-900">
-                <span className="text-[10px] uppercase font-bold text-zinc-500 block mb-0.5">Confession:</span>
+              <div className="pt-1">
+                <span className="text-xs font-bold text-zinc-500 block mb-0.5">Confession:</span>
                 <p className="italic text-zinc-800 dark:text-zinc-200 text-xs">&ldquo;{oath.social_ransom_message || "Saved confession message"}&rdquo;</p>
               </div>
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 italic pt-1 border-t border-red-200 dark:border-red-900">
-                Manual consequence: Held to your personal honor code. Oath records your failure on the public ledger (no automated SMS dispatched).
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 italic pt-1">
+                You send the message yourself. Oath won’t send a text.
               </p>
             </div>
           </div>
         ) : oath.consequence_type === "anti_charity" ? (
           <div className="mb-4 space-y-2">
-            <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Forfeiting marks your oath as failed under your selected anti-charity consequence:
             </p>
-            <div className="p-3 bg-red-50 dark:bg-red-950/30 border-2 border-red-600 text-xs font-mono space-y-1">
-              <span className="text-[10px] uppercase font-bold text-red-600 block">Despised Cause:</span>
-              <p className="font-black text-red-700 dark:text-red-400 text-sm">{oath.anti_charity_cause || "Opposing cause"}</p>
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 italic pt-1 border-t border-red-200 dark:border-red-900">
-                Manual consequence: Held to your personal honor code. Oath records your ideological penalty on your profile and the public Wall of Shame.
+            <div className="p-3 bg-red-50 dark:bg-red-950/30 text-xs space-y-1">
+              <span className="text-xs font-bold text-red-600 block">Despised Cause:</span>
+              <p className="font-extrabold text-red-700 dark:text-red-400 text-sm">{oath.anti_charity_cause || "Opposing cause"}</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 italic pt-1">
+                You’re responsible for following through on this consequence.
               </p>
             </div>
           </div>
         ) : (
-          <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
-            Forfeiting immediately records your defeat and broadcasts your excuse permanently to the global Wall of Shame.
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
+            Forfeiting marks this oath as failed. {(oath.consequence_type==="rematch"||oath.consequence_type==="squad_duty")&&consequences[oath.consequence_type][2]} {oath.consequence_type === "public_shame" && "Your excuse will appear on the Wall of Shame."}
           </p>
         )}
 
         <div className="mb-4">
-          <label className="text-[10px] font-mono uppercase font-bold text-zinc-600 dark:text-zinc-400 block mb-1.5">
+          <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 block mb-1.5">
             What is your excuse?
           </label>
           <textarea
             value={excuse}
             onChange={(e) => setExcuse(e.target.value)}
             placeholder="I gave up because..."
-            className="w-full px-3 py-2 text-base sm:text-sm border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950/50 resize-none font-medium"
+            className="w-full px-3 py-2 text-base sm:text-sm bg-zinc-50 dark:bg-zinc-950/50 resize-none font-medium"
             rows={2}
           />
         </div>
@@ -1335,13 +1328,13 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
           <button
             onClick={handleForfeit}
             disabled={loading}
-            className="flex-1 py-3 bg-red-600 text-white font-black text-xs uppercase tracking-wider hover:bg-red-700 transition-colors disabled:opacity-50"
+            className="flex-1 py-3 bg-red-600 text-white font-extrabold text-xs hover:bg-red-700 transition-colors disabled:opacity-50"
           >
             {loading ? "Processing..." : isFiat ? `Forfeit ${utilsFormatCurrency(oath.stake_amount, region)}` : "Confirm Forfeiture"}
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-3 border-2 border-zinc-950 dark:border-zinc-700 font-mono text-xs font-bold uppercase hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="px-4 py-3 text-xs font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
           >
             Cancel
           </button>
@@ -1441,11 +1434,11 @@ function PeerReviewModal({
       aria-labelledby="peer-review-modal-title"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-lg bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-none text-left sm:my-8">
-        <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-4 mb-4">
+      <div className="w-full max-w-lg bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left sm:my-8">
+        <div className="flex items-center justify-between pb-4 mb-4">
           <div className="flex items-center gap-2">
             <Shield className="w-5 h-5 text-amber-500" />
-            <h3 id="peer-review-modal-title" className="text-base font-black text-zinc-950 dark:text-zinc-50 uppercase tracking-tight">
+            <h3 id="peer-review-modal-title" className="text-base font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">
               Review Partner Proof
             </h3>
           </div>
@@ -1456,33 +1449,33 @@ function PeerReviewModal({
 
         <div className="space-y-4">
           {/* Oath statement banner */}
-          <div className="p-3 bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-mono">
-            <span className="text-[10px] uppercase font-bold text-zinc-500 block mb-0.5">Duo Accountability Challenge</span>
+          <div className="p-3 bg-zinc-100 dark:bg-zinc-900 text-xs">
+            <span className="text-xs font-bold text-zinc-500 block mb-0.5">Duo Accountability Challenge</span>
             <p className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">&ldquo;{oath.oath_statement}&rdquo;</p>
-            <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
               Individual Stake: <strong className="text-zinc-950 dark:text-zinc-100">{utilsFormatCurrency(oath.stake_amount, region)}</strong> · Submitted by @{proof?.submitter?.username || oath.creator?.username || "partner"}
             </p>
           </div>
 
           {/* 24-hour review timer */}
-          <div className="p-2.5 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-800 flex items-center justify-between text-xs font-mono">
+          <div className="p-2.5 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 text-zinc-900 dark:text-zinc-100 font-bold">
               <Clock className="w-3.5 h-3.5 text-red-600" />
               24h Review Window: {hours}h {mins}m {secs}s
             </span>
-            <span className="text-[10px] text-zinc-600 dark:text-zinc-400 uppercase tracking-wider font-semibold">
+            <span className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">
               Action required
             </span>
           </div>
 
           {/* Submitted proof content */}
           <div className="space-y-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 font-bold block">
+            <span className="text-xs text-zinc-500 font-bold block">
               Submitted Evidence ({proof?.proof_type || "Proof"})
             </span>
 
             {isImage && proof?.proof_url && (
-              <div className="border-2 border-zinc-950 dark:border-zinc-800 overflow-hidden bg-black flex items-center justify-center max-h-72">
+              <div className="overflow-hidden bg-black flex items-center justify-center max-h-72">
                 <img
                   src={proof.proof_url}
                   alt="Opponent proof"
@@ -1492,7 +1485,7 @@ function PeerReviewModal({
             )}
 
             {isVideo && proof?.proof_url && (
-              <div className="border-2 border-zinc-950 dark:border-zinc-800 overflow-hidden bg-black max-h-72">
+              <div className="overflow-hidden bg-black max-h-72">
                 <video
                   src={proof.proof_url}
                   controls
@@ -1502,8 +1495,8 @@ function PeerReviewModal({
             )}
 
             {proof?.proof_text && (
-              <div className="p-3 bg-zinc-100 dark:bg-zinc-900 border-l-4 border-zinc-950 dark:border-zinc-700 text-xs font-mono text-zinc-800 dark:text-zinc-200">
-                <p className="font-bold text-[10px] uppercase text-zinc-500 mb-1">Statement / Notes:</p>
+              <div className="p-3 bg-zinc-100 dark:bg-zinc-900 text-xs text-zinc-800 dark:text-zinc-200">
+                <p className="font-bold text-xs text-zinc-500 mb-1">Statement / Notes:</p>
                 <p className="italic leading-relaxed">&ldquo;{proof.proof_text}&rdquo;</p>
               </div>
             )}
@@ -1514,15 +1507,15 @@ function PeerReviewModal({
                   href={proof.proof_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-sky-500 dark:text-sky-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-500 dark:text-sky-400 hover:underline"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> View Submitted Evidence Link &rarr;
+                  <ExternalLink className="w-3.5 h-3.5" /> View Submitted Evidence Link
                 </a>
               </div>
             )}
 
             {!proof && (
-              <p className="text-xs font-mono text-zinc-500 italic p-3 border border-dashed border-zinc-400">
+              <p className="text-xs text-zinc-500 italic p-3 border-dashed">
                 No proof records found for review.
               </p>
             )}
@@ -1530,15 +1523,15 @@ function PeerReviewModal({
 
           {/* Reject Reason Input */}
           {showRejectInput && (
-            <div className="p-3 border-2 border-red-600 bg-red-50 dark:bg-red-950/20 text-xs font-mono fade-in">
-              <label className="text-[10px] font-bold text-red-600 uppercase block mb-1">
+            <div className="p-3 bg-red-50 dark:bg-red-950/20 text-xs fade-in">
+              <label className="text-xs font-bold text-red-600 block mb-1">
                 Reason for Rejection / Fraud (Required):
               </label>
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="Specify why this proof is fraudulent, staged, or invalid..."
-                className="w-full p-2 border border-red-400 dark:border-red-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-base sm:text-xs resize-none font-medium"
+                className="w-full p-2 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-base sm:text-xs resize-none font-medium"
                 rows={3}
                 autoFocus
               />
@@ -1550,7 +1543,7 @@ function PeerReviewModal({
             <button
               onClick={handleApprove}
               disabled={loading}
-              className="w-full sm:flex-1 py-3 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 font-black text-xs uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors flex items-center justify-center gap-1.5 border-2 border-transparent disabled:opacity-50"
+              className="w-full sm:flex-1 py-3 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 font-extrabold text-xs hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               Approve Proof
@@ -1558,7 +1551,7 @@ function PeerReviewModal({
             <button
               onClick={handleReject}
               disabled={loading}
-              className="w-full sm:flex-1 py-3 bg-red-600 text-white font-black text-xs uppercase tracking-wider hover:bg-red-700 transition-colors flex items-center justify-center gap-1.5 border-2 border-transparent disabled:opacity-50"
+              className="w-full sm:flex-1 py-3 bg-red-600 text-white font-extrabold text-xs hover:bg-red-700 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
               {showRejectInput ? "Confirm Reject (Fraud)" : "Reject (Fraud)"}
@@ -1637,15 +1630,15 @@ function RefereeReviewModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-none text-left sm:my-8">
-        <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-3 mb-4">
+      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left sm:my-8">
+        <div className="flex items-center justify-between pb-3 mb-4">
           <div className="flex items-center gap-2">
             {type === "need_more_proof" ? (
               <AlertTriangle className="w-5 h-5 text-zinc-900 dark:text-zinc-100" />
             ) : (
               <XCircle className="w-5 h-5 text-red-600" />
             )}
-            <h3 className="text-base font-black text-zinc-950 dark:text-zinc-50 uppercase tracking-tight">
+            <h3 className="text-base font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">
               {type === "need_more_proof" ? "Request More Proof" : "Reject Proof (Fraud)"}
             </h3>
           </div>
@@ -1656,13 +1649,13 @@ function RefereeReviewModal({
 
         {/* Evidence preview box */}
         {proof && (
-          <div className="mb-4 p-3 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-800 text-xs font-mono space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+          <div className="mb-4 p-3 bg-zinc-100 dark:bg-zinc-900 text-xs space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-zinc-500">
               <span>Submitted Evidence ({proof.proof_type || "proof"})</span>
               <span>{new Date(proof.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
             {isImg && proof.proof_url && (
-              <div className="border border-zinc-300 dark:border-zinc-700 bg-black/5 dark:bg-black/40 overflow-hidden max-h-48 flex items-center justify-center">
+              <div className="bg-black/5 dark:bg-black/40 overflow-hidden max-h-48 flex items-center justify-center">
                 <img
                   src={proof.proof_url}
                   alt="Submitted proof"
@@ -1672,7 +1665,7 @@ function RefereeReviewModal({
               </div>
             )}
             {isVid && proof.proof_url && (
-              <video src={proof.proof_url} controls className="max-h-48 w-full border border-zinc-300 dark:border-zinc-700" />
+              <video src={proof.proof_url} controls className="max-h-48 w-full" />
             )}
             {proof.proof_url && !isImg && !isVid && (
               <a
@@ -1690,7 +1683,7 @@ function RefereeReviewModal({
           </div>
         )}
 
-        <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 mb-3">
+        <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-3">
           {type === "need_more_proof"
             ? "Specify what evidence the challenger needs to provide before you can pass today's work (e.g. angle, date stamp, gym timer, screen recording)."
             : "Explain why this proof is fraudulent, staged, or violates the sworn oath statement."}
@@ -1704,7 +1697,7 @@ function RefereeReviewModal({
               ? "e.g. Please take a photo showing today's timestamp and wider room context..."
               : "e.g. This photo is copied from online / reused from last week..."
           }
-          className="w-full p-3 border-2 border-zinc-950 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
+          className="w-full p-3 bg-zinc-50 dark:bg-zinc-950 text-base sm:text-sm font-medium resize-none mb-4 focus:outline-none"
           rows={3}
           autoFocus
         />
@@ -1713,10 +1706,10 @@ function RefereeReviewModal({
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className={`flex-1 py-3 text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2 border-2 ${
+            className={`flex-1 py-3 text-xs font-extrabold transition-colors flex items-center justify-center gap-2 ${
               type === "need_more_proof"
-                ? "bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 border-zinc-950 dark:border-transparent"
-                : "bg-red-600 hover:bg-red-700 text-white border-red-700"
+              ? "bg-zinc-950 hover:bg-zinc-800 text-white dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 "
+              : "bg-red-600 hover:bg-red-700 text-white "
             } disabled:opacity-50`}
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -1724,7 +1717,7 @@ function RefereeReviewModal({
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-3 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="px-4 py-3 text-xs font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
             Cancel
           </button>
@@ -1749,7 +1742,7 @@ function ConsentModal({
   const [loading, setLoading] = useState(false);
   const isFiat = (oath.stake_amount || 0) > 0;
   const stake = oath.stake_amount || 0;
-  const fee = isFiat ? Math.round(stake * 0.1 * 100) / 100 : 0;
+  const fee = isFiat ? calculateHouseCut(stake) : 0;
   const total = isFiat ? Math.round((stake + fee) * 100) / 100 : 0;
 
   const handleConfirm = async () => {
@@ -1778,11 +1771,11 @@ function ConsentModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] border-t-4 border-x-0 border-b-0 sm:border-4 border-zinc-950 dark:border-zinc-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in shadow-none sm:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-none text-left sm:my-8">
-        <div className="flex items-center justify-between border-b-2 border-zinc-950 dark:border-zinc-800 pb-3 mb-4">
+      <div className="w-full max-w-md bg-white dark:bg-[#0a0a0f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 fade-in text-left sm:my-8">
+        <div className="flex items-center justify-between pb-3 mb-4">
           <div className="flex items-center gap-2">
             <Lock className="w-5 h-5 text-amber-500" />
-            <h3 className="text-base font-black text-zinc-950 dark:text-zinc-50 uppercase tracking-tight">
+            <h3 className="text-base font-extrabold text-zinc-950 dark:text-zinc-50 tracking-tight">
               {type === "duo" ? "Accept Duo Challenge" : "Join Accountability Squad"}
             </h3>
           </div>
@@ -1791,18 +1784,18 @@ function ConsentModal({
           </button>
         </div>
 
-        <div className="mb-4 p-3 bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-xs font-mono">
-          <span className="text-[10px] uppercase font-bold text-zinc-500 block mb-0.5">Goal Statement</span>
+        <div className="mb-4 p-3 bg-zinc-100 dark:bg-zinc-900 text-xs">
+          <span className="text-xs font-bold text-zinc-500 block mb-0.5">Goal Statement</span>
           <p className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">&ldquo;{oath.oath_statement}&rdquo;</p>
         </div>
 
         <div className="space-y-3 mb-5">
-          <p className="text-xs font-mono text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
             An invitation alone does not debit your balance. Review the terms before consenting:
           </p>
 
           {isFiat ? (
-            <div className="p-3 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-950 dark:border-zinc-800 text-xs font-mono space-y-1.5">
+            <div className="p-3 bg-zinc-50 dark:bg-zinc-950 text-xs space-y-1.5">
               <div className="flex justify-between items-center text-zinc-700 dark:text-zinc-300">
                 <span>Individual Stake:</span>
                 <span className="font-bold">{utilsFormatCurrency(stake, region)}</span>
@@ -1811,22 +1804,22 @@ function ConsentModal({
                 <span>Upfront Platform Fee (10%):</span>
                 <span className="font-bold">{utilsFormatCurrency(fee, region)}</span>
               </div>
-              <div className="pt-1.5 border-t border-zinc-300 dark:border-zinc-800 flex justify-between items-center font-black text-zinc-950 dark:text-zinc-100 text-sm">
+              <div className="pt-1.5 flex justify-between items-center font-extrabold text-zinc-950 dark:text-zinc-100 text-sm">
                 <span>Total Escrow Deduction:</span>
                 <span className="text-amber-600 dark:text-amber-400">{utilsFormatCurrency(total, region)}</span>
               </div>
-              <p className="text-[10px] text-zinc-500 pt-1">
+              <p className="text-xs text-zinc-500 pt-1">
                 {type === "duo"
                   ? "Both partners maintain individual stakes. If you complete your proofs, your own stake is refunded in full."
                   : "If you complete all daily proofs, your individual stake is returned."}
               </p>
             </div>
           ) : (
-            <div className="p-3 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-950 dark:border-zinc-800 text-xs font-mono">
-              <span className="font-bold uppercase tracking-wider text-zinc-950 dark:text-zinc-100 block mb-1">
-                Consequence: {oath.consequence_type}
+            <div className="p-3 bg-zinc-50 dark:bg-zinc-950 text-xs">
+              <span className="font-bold text-zinc-950 dark:text-zinc-100 block mb-1">
+                Consequence: {consequenceLabel(oath.consequence_type)}
               </span>
-              <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 Non-monetary accountability challenge. Submitting required daily proofs keeps your honor intact.
               </p>
             </div>
@@ -1837,14 +1830,14 @@ function ConsentModal({
           <button
             onClick={handleConfirm}
             disabled={loading}
-            className="flex-1 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-black text-xs uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2 border-2 border-zinc-950 dark:border-transparent disabled:opacity-50"
+            className="flex-1 py-3 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 font-extrabold text-xs hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             {isFiat ? `Confirm & Lock ${utilsFormatCurrency(total, region)}` : "Confirm & Join"}
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-3 border-2 border-zinc-950 dark:border-zinc-700 text-xs font-mono font-bold uppercase hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="px-4 py-3 text-xs font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
             Cancel
           </button>
