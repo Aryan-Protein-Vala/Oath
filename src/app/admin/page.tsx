@@ -87,6 +87,7 @@ interface AuditEntry {
 }
 
 interface CronResult {
+  review?: number;
   ghostedProofs: number;
   expiredOaths: number;
   timestamp: string;
@@ -793,7 +794,8 @@ export default function AdminDashboard() {
         expiredOaths: data.resolved_expired_oaths ?? 0,
         timestamp: data.timestamp || new Date().toISOString(),
         success: data.success ?? false,
-        error: data.error,
+        review: data.payments?.review ?? 0,
+        error: data.error ?? (data.payments?.failed ? "Payment reconciliation incomplete" : "Sweep incomplete"),
       };
       setCronResults((prev) => [result, ...prev].slice(0, 20));
       addAuditEntry(
@@ -2071,7 +2073,7 @@ export default function AdminDashboard() {
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-xs font-bold">Schedule:</span>
                 <code className="text-xs bg-zinc-200 dark:bg-zinc-800 px-2 py-0.5">
-                  0 0 * * * (Daily at Midnight UTC)
+                  */5 * * * * (Every 5 minutes · UTC)
                 </code>
               </div>
               <div className="flex items-center gap-2">
@@ -2083,17 +2085,17 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold">Sweeps:</span>
                 <span className="text-xs text-zinc-500">
-                  auto_resolve_ghosted_proofs + auto_resolve_expired_oaths
+                  Proof reviews, expired oaths and payment reconciliation
                 </span>
               </div>
             </div>
 
             <h3 className="text-sm font-extrabold pl-3">
-              Run History
+              Manual runs this session
             </h3>
             {cronResults.length === 0 ? (
               <p className="text-xs text-zinc-500 italic">
-                No runs yet. Click &quot;Run Sweep Now&quot; to trigger manually.
+                No manual runs yet. Automated runs are logged in Supabase Cron.
               </p>
             ) : (
               <div className="space-y-2">
@@ -2118,7 +2120,7 @@ export default function AdminDashboard() {
                       <p>
                         Ghosted proofs resolved:{" "}
                         <strong>{result.ghostedProofs}</strong> · Expired oaths resolved:{" "}
-                        <strong>{result.expiredOaths}</strong>
+                        <strong>{result.expiredOaths}</strong> · Orders flagged for review this run: <strong>{result.review ?? 0}</strong>
                       </p>
                     ) : (
                       <p className="text-red-600">{result.error}</p>

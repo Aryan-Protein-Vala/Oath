@@ -1,3 +1,4 @@
+import { validSweepSignature } from "@/lib/sweep-auth";
 import { reconcile } from "@/lib/reconcile";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -10,10 +11,7 @@ export async function GET(request: Request) {
     // The Supabase scheduler authenticates with the production secret. A signed-in administrator
     // may also trigger a manual sweep from the protected admin dashboard.
     const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET;
-    let authorized = Boolean(
-      cronSecret && authHeader === `Bearer ${cronSecret}`,
-    );
+    let authorized = validSweepSignature(request.headers, process.env.CRON_SECRET);
 
     if (!authorized && authHeader?.startsWith("Bearer ")) {
       const token = authHeader.slice(7);

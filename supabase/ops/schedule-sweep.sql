@@ -4,7 +4,7 @@ begin;
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
--- Outbound request headers may contain credentials. Never expose the queue.
+-- Managed extensions may retain queue permissions. Only send a short-lived signature.
 revoke all on net.http_request_queue, net._http_response from public, anon, authenticated;
 
 create schema if not exists oath_scheduler;
@@ -20,6 +20,7 @@ create or replace function oath_scheduler.sweep() returns bigint
 language plpgsql security invoker set search_path = pg_catalog, pg_temp as $$
 declare
   token text;
+  stamp text := floor(extract(epoch from clock_timestamp()))::bigint::text;
   request_id bigint;
 begin
   select decrypted_secret into strict token from vault.decrypted_secrets
@@ -27,7 +28,10 @@ begin
 
   select net.http_get(
     url := 'https://www.myoath.live/api/cron/sweep',
-    headers := jsonb_build_object('Authorization','Bearer ' || token),
+    headers := jsonb_build_object(
+      'x-oath-time', stamp,
+      'x-oath-signature', encode(extensions.hmac('GET /api/cron/sweep ' || stamp, token, 'sha256'), 'hex')
+    ),
     timeout_milliseconds := 55000
   ) into strict request_id;
 
