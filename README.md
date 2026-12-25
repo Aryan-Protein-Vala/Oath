@@ -17,8 +17,8 @@ Oath weaponizes loss aversion to guarantee your success.
 
 - **SOLO OATHS:** Bet against yourself.
   - 💸 **Financial Stake:** Lock in funds (1x stake + 10% upfront protocol fee). Complete your oath and 100% of your locked stake is returned; fail and your stake is forfeited.
-  - 📱 **Social Ransom (Honor-Code Ledger):** Record a contact and confession that are revealed on your failure ledger and Wall of Shame if you fold (manual honor-code enforcement; no automated SMS is sent).
-  - 🏛️ **Anti-Charity (Honor-Code Ledger):** Pledge an ideological penalty to an opposing cause recorded permanently on your public failure profile and Wall of Shame.
+  - 📱 **Social Ransom (Honor-Code Ledger):** Record a contact and confession for manual enforcement. There is no automated SMS.
+  - 🏛️ **Anti-Charity (Honor-Code Ledger):** Record a pledge to an opposing cause. Only public-shame oaths appear on the public wall.
 - **SQUAD POOLS & PUBLIC LOBBIES:** Individual buy-in accountability challenges (`Survival` or `Weakest Link` modes) verified by peer quorum.
 - **DUO DUELS (1v1):** Head-to-head accountability challenges verified by your partner.
 - **PEER & REFEREE VERIFICATION:** Submit daily or single-deadline proof (photo, video, screenshot, link, or text) reviewed by your Nominee Referee, Duo Partner, or Squad Quorum.
@@ -63,15 +63,16 @@ Oath weaponizes loss aversion to guarantee your success.
    PAYPAL_CLIENT_ID=your_paypal_client_id
    PAYPAL_SECRET=your_paypal_secret
    PAYPAL_MODE=sandbox
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   PAYPAL_WEBHOOK_ID=your_sandbox_webhook_id
+   RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+   INR_PER_USD=90
    RAZORPAY_KEY_ID=your_razorpay_key_id
    RAZORPAY_KEY_SECRET=your_razorpay_key_secret
    ```
 
 4. **Apply Database Migrations**
-   Push the migration chain in `supabase/migrations/` (66 migrations including payment idempotency, RLS hardening, and timezone-aware cadence) to your linked Supabase database:
-   ```bash
-   npx supabase db push
-   ```
+   For a new development environment apply the entire migration directory in version order. The root SQL file is a psql entry point for fresh databases only. See [backend rollout and test notes](BACKEND.md) before upgrading any existing database.
 
 5. **Run the Development Server & Test Suite**
    ```bash
@@ -86,7 +87,7 @@ Oath is designed around a **Monochrome, Brutalist** aesthetic.
 - **Themes:** Light and Dark mode support with responsive mobile bottom-sheet ergonomics.
 - **State Management:** Handled via React Contexts (`AuthContext`, `RegionContext`) and real-time Supabase (`postgres_changes`) subscriptions.
 - **Verification & Settlement Logic:** Proofs are uploaded to private Supabase Storage paths (`oath-proofs`). Referees, Duo partners, or Squad Quorums review submissions, while server-authenticated cron sweeps (`/api/cron/sweep`) resolve expired deadlines.
-- **Withdrawals:** User withdrawal requests lock balance into a pending ledger entry that is reviewed and paid out via the protected Admin dashboard (`/admin`, restricted via `is_admin()` UUID/JWT `app_metadata` role check). 
+- **Withdrawals** reserve funds until an administrator records a payout reference or rejects the request. See [backend notes](BACKEND.md) for the current dashboard limitations.
 
 ## ⚖️ THE HOUSE ALWAYS WINS
 

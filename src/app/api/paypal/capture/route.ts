@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
       <script>
         const orderId = ${serializedToken};
         if (window.opener) {
-          window.opener.postMessage({ type: "PAYPAL_APPROVED", orderId: orderId }, "*");
+          window.opener.postMessage({ type: "PAYPAL_APPROVED", orderId: orderId }, window.location.origin);
           setTimeout(() => {
             window.close();
           }, 800);

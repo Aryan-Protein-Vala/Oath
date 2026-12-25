@@ -1,37 +1,68 @@
+import { minorUnits } from "@/lib/payment-validation";
 import { NextResponse } from "next/server";
 import { createPayPalOrder } from "@/lib/paypal";
-import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createAdminClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
-    const { amount, currency = "USD" } = await request.json();
-    const normalizedCurrency = String(currency).toUpperCase();
+    const { amount, currency = "USD" } = (await request.json()) ?? {};
+    const normalizedCurrency =
+      typeof currency === "string" ? currency.toUpperCase() : "";
 
-    const numericAmount = Number(amount);
+    const minor = minorUnits(amount);
+    const numericAmount = minor / 100;
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
     }
-    if (!Number.isInteger(numericAmount * 100) || numericAmount > 50000) {
-      return NextResponse.json({ error: "Amount exceeds maximum deposit limit" }, { status: 400 });
+    if (numericAmount > 50000) {
+      return NextResponse.json(
+        { error: "Amount exceeds maximum deposit limit" },
+        { status: 400 },
+      );
     }
     if (normalizedCurrency !== "USD") {
-      return NextResponse.json({ error: "PayPal deposits support USD only" }, { status: 400 });
+      return NextResponse.json(
+        { error: "PayPal deposits support USD only" },
+        { status: 400 },
+      );
     }
 
     const authHeader = request.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : undefined;
     const supabase = await createServerSupabaseClient(token);
-    const { data: { user } } = await supabase.auth.getUser(token);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser(token);
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized. Sign in to deposit funds." }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized. Sign in to deposit funds." },
+        { status: 401 },
+      );
     }
 
-    const order = await createPayPalOrder(numericAmount, normalizedCurrency, "OATH Wallet Deposit");
+    const admin = createAdminClient();
+    const { error: denied } = await admin.rpc("prepare_checkout", {
+      p_user: user.id,
+    });
+    if (denied)
+      return NextResponse.json(
+        { error: "Checkout unavailable" },
+        { status: 429 },
+      );
+    const order = await createPayPalOrder(
+      numericAmount,
+      normalizedCurrency,
+      "OATH Wallet Deposit",
+    );
     if (!order.id) {
       throw new Error("PayPal did not return an order identifier");
     }
 
-    const admin = createAdminClient();
     const { error: orderError } = await admin.from("payment_orders").insert({
       provider: "paypal",
       provider_order_id: order.id,
@@ -42,10 +73,14 @@ export async function POST(request: Request) {
     });
     if (orderError) {
       console.error("Could not persist PayPal order:", orderError);
-      throw new Error("Could not prepare the payment securely. Please try again.");
+      throw new Error(
+        "Could not prepare the payment securely. Please try again.",
+      );
     }
 
-    const approveLink = order.links?.find((l: { rel: string; href: string }) => l.rel === "approve");
+    const approveLink = order.links?.find(
+      (l: { rel: string; href: string }) => l.rel === "approve",
+    );
 
     return NextResponse.json({
       id: order.id,
@@ -56,8 +91,21 @@ export async function POST(request: Request) {
       currency: normalizedCurrency,
     });
   } catch (error: unknown) {
-    console.error("PayPal Order creation failed:", error);
-    const message = error instanceof Error ? error.message : "Internal Server Error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (
+      error instanceof SyntaxError ||
+      (error instanceof TypeError && error.message.includes("destructure"))
+    ) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    }
+    const reference = globalThis.crypto.randomUUID();
+    console.error(
+      "Payment operation failed",
+      reference,
+      error instanceof Error ? error.name : "Provider",
+    );
+    return NextResponse.json(
+      { error: "Payment temporarily unavailable", reference },
+      { status: 503 },
+    );
   }
 }

@@ -12,122 +12,43 @@ const ids = {
 };
 
 async function asUser(userId, sql, params = []) {
-  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [userId ?? ""]);
-  await db.query("select set_config('request.jwt.claim.role', $1, false)", [userId ? "authenticated" : "service_role"]);
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
+    userId ?? "",
+  ]);
+  await db.query("select set_config('request.jwt.claim.role', $1, false)", [
+    userId ? "authenticated" : "service_role",
+  ]);
   return db.query(sql, params);
 }
 
 before(async () => {
   db = new PGlite();
-  await db.exec(`
-    CREATE ROLE anon;
-    CREATE ROLE authenticated;
-    CREATE ROLE service_role;
-    CREATE SCHEMA auth;
-    CREATE TABLE IF NOT EXISTS auth.users (
-      id uuid primary key,
-      email text,
-      raw_user_meta_data jsonb default '{}'::jsonb
-    );
-    CREATE SCHEMA storage;
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
-      SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $$;
-    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
-      SELECT COALESCE(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
-    $$;
-    CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
-      SELECT COALESCE(nullif(current_setting('request.jwt.claim.role', true), ''), 'authenticated')
-    $$;
-    CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
-      SELECT string_to_array(trim(both '/' from name), '/')
-    $$;
-    CREATE TABLE storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    CREATE TABLE storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid default auth.uid());
-
-    CREATE TYPE oath_type AS ENUM ('solo','duo','squad');
-    CREATE TYPE oath_status AS ENUM ('pending','active','completed','failed','disputed','cancelled');
-    CREATE TYPE verification_method AS ENUM ('nominee','peer','quorum','solo_lonely','app_blocking');
-    CREATE TYPE consequence_type AS ENUM ('anti_charity','public_shame','bounty_transfer','physical_debt','mutual_destruction','deadweight_tag','bounty_split','squad_lockdown','fiat','social_ransom','app_blocking','combined');
-    CREATE TYPE proof_status AS ENUM ('pending_review','verified','rejected','disputed');
-    CREATE TYPE transaction_type AS ENUM ('deposit','withdrawal','escrow_lock','escrow_release','penalty','reward','house_cut');
-    CREATE TYPE wall_type AS ENUM ('shame','honor');
-    CREATE TABLE public.profiles (
-      id uuid primary key, username text unique not null, display_name text, avatar_url text, phone text,
-      oaths_created integer default 0, oaths_completed integer default 0, oaths_failed integer default 0,
-      total_staked numeric(12,2) default 0, total_lost numeric(12,2) default 0, total_won numeric(12,2) default 0,
-      reputation_score integer default 100, created_at timestamptz default now(), updated_at timestamptz default now()
-    );
-    CREATE TABLE public.wallets (
-      id uuid primary key default gen_random_uuid(), user_id uuid unique not null references public.profiles(id) on delete cascade,
-      balance numeric(12,2) not null default 0 check(balance>=0), escrow_locked numeric(12,2) not null default 0 check(escrow_locked>=0),
-      total_deposited numeric(12,2) default 0, total_withdrawn numeric(12,2) default 0,
-      total_lost numeric(12,2) default 0, total_won numeric(12,2) default 0,
-      created_at timestamptz default now(), updated_at timestamptz default now()
-    );
-    CREATE TABLE public.oaths (
-      id uuid primary key default gen_random_uuid(), creator_id uuid not null references public.profiles(id) on delete cascade,
-      oath_statement text not null, deadline timestamptz not null, oath_type oath_type not null default 'solo',
-      verification_method verification_method not null default 'solo_lonely', consequence_type consequence_type not null default 'fiat',
-      stake_amount numeric(12,2) default 0, house_cut_percent numeric(4,2) default 10, social_ransom_phone text,
-      social_ransom_message text, nominee_email text, status oath_status not null default 'pending',
-      min_players integer default 1, max_players integer default 1, opponent_id uuid references public.profiles(id),
-      completed_at timestamptz, failed_at timestamptz, failure_excuse text, created_at timestamptz default now(), updated_at timestamptz default now()
-    );
-    CREATE TABLE public.transactions (
-      id uuid primary key default gen_random_uuid(), wallet_id uuid not null references public.wallets(id) on delete cascade, oath_id uuid references public.oaths(id) on delete set null,
-      type transaction_type not null, amount numeric(12,2) not null check(amount>0), description text, created_at timestamptz default now()
-    );
-    CREATE TABLE public.nominees (
-      id uuid primary key default gen_random_uuid(), oath_id uuid not null references public.oaths(id) on delete cascade, name text, email text, phone text,
-      verification_token uuid default gen_random_uuid(), verified boolean default false, verdict text, verdict_note text,
-      responded_at timestamptz, created_at timestamptz default now()
-    );
-    CREATE TABLE public.group_members (
-      id uuid primary key default gen_random_uuid(), oath_id uuid not null references public.oaths(id) on delete cascade, user_id uuid not null references public.profiles(id) on delete cascade,
-      stake_amount numeric(12,2) default 0, status text default 'joined' check(status in ('invited','joined','completed','failed','eliminated')),
-      proof_submitted boolean default false, votes_received integer default 0, votes_needed integer default 0, is_winner boolean default false,
-      joined_at timestamptz default now(), unique(oath_id,user_id)
-    );
-    CREATE TABLE public.proofs (
-      id uuid primary key default gen_random_uuid(), oath_id uuid not null references public.oaths(id) on delete cascade, submitted_by uuid not null references public.profiles(id) on delete cascade,
-      proof_type text not null, proof_url text, proof_text text, status proof_status default 'pending_review', reviewer_id uuid references public.profiles(id),
-      review_note text, reviewed_at timestamptz, created_at timestamptz default now()
-    );
-    CREATE TABLE public.votes (
-      id uuid primary key default gen_random_uuid(), proof_id uuid not null references public.proofs(id) on delete cascade, voter_id uuid not null references public.profiles(id) on delete cascade,
-      oath_id uuid not null references public.oaths(id) on delete cascade, vote boolean not null, created_at timestamptz default now(), unique(proof_id,voter_id)
-    );
-    CREATE TABLE public.wall_entries (
-      id uuid primary key default gen_random_uuid(), oath_id uuid not null references public.oaths(id) on delete cascade, user_id uuid not null references public.profiles(id) on delete cascade,
-      wall_type wall_type not null, oath_statement text not null, stake_amount numeric(12,2) default 0, excuse text, username text, created_at timestamptz default now()
-    );
-    CREATE OR REPLACE FUNCTION create_wallet_for_user() RETURNS TRIGGER AS $$
-    BEGIN
-      INSERT INTO public.wallets (user_id) VALUES (NEW.id) ON CONFLICT (user_id) DO NOTHING;
-      RETURN NEW;
-    END;
-    $$ LANGUAGE plpgsql SECURITY DEFINER;
-    CREATE TRIGGER on_profile_created AFTER INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION create_wallet_for_user();
-  `);
+  await db.exec(await readFile("tests/supabase-fixture.sql", "utf8"));
 
   const migrationsDir = new URL("../supabase/migrations/", import.meta.url);
-  const files = (await readdir(migrationsDir)).filter((f) => f.endsWith(".sql")).sort();
+  const files = (await readdir(migrationsDir))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   for (const file of files) {
     const sql = await readFile(new URL(file, migrationsDir), "utf8");
     await db.exec(sql);
   }
 
-  await db.exec(`
-    DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-    CREATE TRIGGER on_auth_user_created
-      AFTER INSERT ON auth.users
-      FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-  `);
-
-  await db.query(`INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'admin@oath.app', '{"username":"owner_acc"}'::jsonb)`, [ids.admin]);
-  await db.query(`INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'alice@test.com', '{"username":"alice_user"}'::jsonb)`, [ids.alice]);
-  await db.query(`INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'bob@test.com', '{"username":"bob_user"}'::jsonb)`, [ids.bob]);
+  await db.exec(
+    "grant usage on schema auth, storage to authenticated,anon; alter table storage.objects enable row level security; grant select,insert on storage.objects to authenticated; grant select on storage.objects to anon",
+  );
+  await db.query(
+    `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'admin@oath.app', '{"username":"owner_acc"}'::jsonb)`,
+    [ids.admin],
+  );
+  await db.query(
+    `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'alice@test.com', '{"username":"alice_user"}'::jsonb)`,
+    [ids.alice],
+  );
+  await db.query(
+    `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'bob@test.com', '{"username":"bob_user"}'::jsonb)`,
+    [ids.bob],
+  );
 });
 
 after(async () => {
@@ -137,81 +58,138 @@ after(async () => {
 test("Hardening 1: add_funds client RPC is removed; only credit_verified_payment credits wallets with strict idempotency", async () => {
   await assert.rejects(
     asUser(ids.alice, "SELECT public.add_funds(500)"),
-    /function public\.add_funds.*does not exist/i
+    /function public\.add_funds.*does not exist/i,
   );
 
   // Create a server-recorded payment order
-  await db.query(`
+  await db.query(
+    `
     INSERT INTO public.payment_orders (provider, provider_order_id, user_id, gateway_amount, wallet_amount, currency)
     VALUES ('paypal', 'ORDER_123', $1, 50.00, 50.00, 'USD')
-  `, [ids.alice]);
+  `,
+    [ids.alice],
+  );
 
   // First credit succeeds
-  const first = (await asUser(null, `
+  const first = (
+    await asUser(
+      null,
+      `
     SELECT public.credit_verified_payment('paypal', 'ORDER_123', 'CAPTURE_999', $1, 50.00, 'USD') AS res
-  `, [ids.alice])).rows[0].res;
+  `,
+      [ids.alice],
+    )
+  ).rows[0].res;
   assert.equal(first.success, true);
   assert.equal(first.already_credited, false);
   assert.equal(Number(first.wallet_amount), 50);
 
   // Replay with same payment ID is idempotent and does not double-credit
-  const second = (await asUser(null, `
+  const second = (
+    await asUser(
+      null,
+      `
     SELECT public.credit_verified_payment('paypal', 'ORDER_123', 'CAPTURE_999', $1, 50.00, 'USD') AS res
-  `, [ids.alice])).rows[0].res;
+  `,
+      [ids.alice],
+    )
+  ).rows[0].res;
   assert.equal(second.already_credited, true);
 
-  const wallet = (await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [ids.alice])).rows[0];
+  const wallet = (
+    await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [
+      ids.alice,
+    ])
+  ).rows[0];
   assert.equal(Number(wallet.balance), 50);
 
   // Replay with different payment ID is rejected
   await assert.rejects(
-    asUser(null, `SELECT public.credit_verified_payment('paypal', 'ORDER_123', 'CAPTURE_DIFF', $1, 50.00, 'USD')`, [ids.alice]),
-    /already credited with a different provider payment/i
+    asUser(
+      null,
+      `SELECT public.credit_verified_payment('paypal', 'ORDER_123', 'CAPTURE_DIFF', $1, 50.00, 'USD')`,
+      [ids.alice],
+    ),
+    /already credited with a different provider payment/i,
   );
 });
 
 test("Hardening 2: Reserved admin usernames cannot be claimed at signup or via update_username, and is_admin() rejects username spoofing", async () => {
   // Attempt to sign up with raw_user_meta_data username = 'admin'
-  await db.query(`INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'charlie@test.com', '{"username":"admin"}'::jsonb)`, [ids.charlie]);
-  const charlieProfile = (await db.query("SELECT username, is_username_custom FROM public.profiles WHERE id = $1", [ids.charlie])).rows[0];
+  await db.query(
+    `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'charlie@test.com', '{"username":"admin"}'::jsonb)`,
+    [ids.charlie],
+  );
+  const charlieProfile = (
+    await db.query(
+      "SELECT username, is_username_custom FROM public.profiles WHERE id = $1",
+      [ids.charlie],
+    )
+  ).rows[0];
   assert.notEqual(charlieProfile.username, "admin");
   assert.equal(charlieProfile.is_username_custom, false);
 
   // Attempt to update_username to 'admin' or 'reaper_exe'
-  const updateAttempt = (await asUser(ids.charlie, `SELECT public.update_username('admin') AS res`)).rows[0].res;
+  const updateAttempt = (
+    await asUser(ids.charlie, `SELECT public.update_username('admin') AS res`)
+  ).rows[0].res;
   assert.equal(updateAttempt.success, false);
   assert.match(updateAttempt.error, /reserved/i);
 
-  const avail = (await asUser(ids.charlie, `SELECT public.check_username_available('reaper_exe') AS ok`)).rows[0].ok;
+  const avail = (
+    await asUser(
+      ids.charlie,
+      `SELECT public.check_username_available('reaper_exe') AS ok`,
+    )
+  ).rows[0].ok;
   assert.equal(avail, false);
 
   // Charlie is not admin, immutable admin UUID is admin
-  const charlieAdmin = (await asUser(ids.charlie, `SELECT public.is_admin() AS ok`)).rows[0].ok;
+  const charlieAdmin = (
+    await asUser(ids.charlie, `SELECT public.is_admin() AS ok`)
+  ).rows[0].ok;
   assert.equal(charlieAdmin, false);
 
-  const realAdmin = (await asUser(ids.admin, `SELECT public.is_admin() AS ok`)).rows[0].ok;
+  const realAdmin = (await asUser(ids.admin, `SELECT public.is_admin() AS ok`))
+    .rows[0].ok;
   assert.equal(realAdmin, true);
 });
 
 test("Hardening 3: Single-signature settle_oath(UUID, TEXT) and verify_nominee(false) work across full migration chain", async () => {
   // Fund Alice and Bob via verified payment orders
-  await db.query(`
+  await db.query(
+    `
     INSERT INTO public.payment_orders (provider, provider_order_id, user_id, gateway_amount, wallet_amount, currency)
     VALUES ('paypal', 'ORDER_ALICE_2', $1, 200.00, 200.00, 'USD'),
            ('paypal', 'ORDER_BOB_1', $2, 200.00, 200.00, 'USD')
-  `, [ids.alice, ids.bob]);
-  await asUser(null, `SELECT public.credit_verified_payment('paypal', 'ORDER_ALICE_2', 'CAP_A2', $1, 200.00, 'USD')`, [ids.alice]);
-  await asUser(null, `SELECT public.credit_verified_payment('paypal', 'ORDER_BOB_1', 'CAP_B1', $1, 200.00, 'USD')`, [ids.bob]);
+  `,
+    [ids.alice, ids.bob],
+  );
+  await asUser(
+    null,
+    `SELECT public.credit_verified_payment('paypal', 'ORDER_ALICE_2', 'CAP_A2', $1, 200.00, 'USD')`,
+    [ids.alice],
+  );
+  await asUser(
+    null,
+    `SELECT public.credit_verified_payment('paypal', 'ORDER_BOB_1', 'CAP_B1', $1, 200.00, 'USD')`,
+    [ids.bob],
+  );
 
   // Ensure only 1 overload of settle_oath exists
-  const overloads = (await db.query(`
+  const overloads = (
+    await db.query(`
     SELECT count(*)::int AS cnt FROM pg_proc
     WHERE pronamespace = 'public'::regnamespace AND proname = 'settle_oath'
-  `)).rows[0].cnt;
+  `)
+  ).rows[0].cnt;
   assert.equal(overloads, 1);
 
   // Alice creates a single-deadline Solo Oath with Bob as nominee
-  const soloId = (await asUser(ids.alice, `
+  const soloId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Read 50 pages',
       p_deadline := now() + interval '2 days',
@@ -223,20 +201,47 @@ test("Hardening 3: Single-signature settle_oath(UUID, TEXT) and verify_nominee(f
       p_cadence := 'once',
       p_timezone := 'Asia/Kolkata'
     ) AS id
-  `)).rows[0].id;
+  `,
+    )
+  ).rows[0].id;
 
-  await asUser(ids.alice, `SELECT public.submit_oath_proof($1, 'text', NULL, 'Did not finish')`, [soloId]);
-  const nomRes = (await asUser(ids.bob, `SELECT public.verify_nominee($1, false, 'Incomplete') AS res`, [soloId])).rows[0].res;
+  await asUser(
+    ids.alice,
+    `SELECT public.submit_oath_proof($1, 'text', NULL, 'Did not finish')`,
+    [soloId],
+  );
+  const nomRes = (
+    await asUser(
+      ids.bob,
+      `SELECT public.verify_nominee($1, false, 'Incomplete') AS res`,
+      [
+        (
+          await db.query(
+            "select verification_token from nominees where oath_id=$1",
+            [soloId],
+          )
+        ).rows[0].verification_token,
+      ],
+    )
+  ).rows[0].res;
   assert.equal(nomRes.status, "failed");
 
-  const aliceProfile = (await db.query("SELECT oaths_failed, total_lost FROM public.profiles WHERE id = $1", [ids.alice])).rows[0];
+  const aliceProfile = (
+    await db.query(
+      "SELECT oaths_failed, total_lost FROM public.profiles WHERE id = $1",
+      [ids.alice],
+    )
+  ).rows[0];
   assert.equal(Number(aliceProfile.oaths_failed), 1);
   assert.equal(Number(aliceProfile.total_lost), 40);
 });
 
 test("Hardening 4: Forfeit lifecycle cleans up Referee & Partner states across Solo, Weakest Link Duo, and Survival Duo", async () => {
   // 1. Solo Forfeit: Referee's nominee row is marked verified, pending verify_proof notifications are marked read, and referee gets oath_settled notice
-  const soloForfeitId = (await asUser(ids.alice, `
+  const soloForfeitId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Solo Forfeit Referee Cleanup Test',
       p_deadline := now() + interval '2 days',
@@ -248,24 +253,56 @@ test("Hardening 4: Forfeit lifecycle cleans up Referee & Partner states across S
       p_cadence := 'daily',
       p_timezone := 'Asia/Kolkata'
     ) AS id
-  `)).rows[0].id;
+  `,
+    )
+  ).rows[0].id;
 
-  await asUser(ids.alice, `SELECT public.submit_oath_proof($1, 'text', NULL, 'Submitting proof before forfeiting challenge')`, [soloForfeitId]);
-  await asUser(ids.alice, `SELECT public.forfeit_oath($1, 'Giving up solo')`, [soloForfeitId]);
+  await asUser(
+    ids.alice,
+    `SELECT public.submit_oath_proof($1, 'text', NULL, 'Submitting proof before forfeiting challenge')`,
+    [soloForfeitId],
+  );
+  await asUser(ids.alice, `SELECT public.forfeit_oath($1, 'Giving up solo')`, [
+    soloForfeitId,
+  ]);
 
-  const nomRow = (await db.query("SELECT verified, verdict FROM public.nominees WHERE oath_id = $1", [soloForfeitId])).rows[0];
+  const nomRow = (
+    await db.query(
+      "SELECT verified, verdict FROM public.nominees WHERE oath_id = $1",
+      [soloForfeitId],
+    )
+  ).rows[0];
   assert.equal(nomRow.verified, true);
   assert.equal(nomRow.verdict, "forfeited");
 
-  const bobPendingVerify = (await db.query("SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'verify_proof' AND status = 'pending'", [ids.bob, soloForfeitId])).rows[0].cnt;
+  const bobPendingVerify = (
+    await db.query(
+      "SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'verify_proof' AND status = 'pending'",
+      [ids.bob, soloForfeitId],
+    )
+  ).rows[0].cnt;
   assert.equal(bobPendingVerify, 0);
 
-  const bobSettledNotice = (await db.query("SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'oath_settled'", [ids.bob, soloForfeitId])).rows[0].cnt;
+  const bobSettledNotice = (
+    await db.query(
+      "SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'oath_settled'",
+      [ids.bob, soloForfeitId],
+    )
+  ).rows[0].cnt;
   assert.equal(bobSettledNotice, 1);
 
   // 2. Weakest Link Duo Forfeit: One partner forfeiting immediately terminates the challenge (status = 'failed') and refunds the innocent partner's stake
-  const bobBeforeWL = Number((await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [ids.bob])).rows[0].balance);
-  const duoWLId = (await asUser(ids.alice, `
+  const bobBeforeWL = Number(
+    (
+      await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [
+        ids.bob,
+      ])
+    ).rows[0].balance,
+  );
+  const duoWLId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Weakest Link Duo Forfeit Test',
       p_deadline := now() + interval '2 days',
@@ -278,21 +315,46 @@ test("Hardening 4: Forfeit lifecycle cleans up Referee & Partner states across S
       p_cadence := 'daily',
       p_timezone := 'Asia/Kolkata'
     ) AS id
-  `, [ids.bob])).rows[0].id;
+  `,
+      [ids.bob],
+    )
+  ).rows[0].id;
 
-  await asUser(ids.bob, `SELECT public.accept_duo_challenge($1, 'Asia/Kolkata')`, [duoWLId]);
-  await asUser(ids.alice, `SELECT public.forfeit_oath($1, 'Alice forfeits weakest link')`, [duoWLId]);
+  await asUser(
+    ids.bob,
+    `SELECT public.accept_duo_challenge($1, 'Asia/Kolkata')`,
+    [duoWLId],
+  );
+  await asUser(
+    ids.alice,
+    `SELECT public.forfeit_oath($1, 'Alice forfeits weakest link')`,
+    [duoWLId],
+  );
 
-  const wlOath = (await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoWLId])).rows[0];
+  const wlOath = (
+    await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoWLId])
+  ).rows[0];
   assert.equal(wlOath.status, "failed");
 
-  const bobAfterWL = Number((await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [ids.bob])).rows[0].balance);
+  const bobAfterWL = Number(
+    (
+      await db.query("SELECT balance FROM public.wallets WHERE user_id = $1", [
+        ids.bob,
+      ])
+    ).rows[0].balance,
+  );
   // Bob paid 20 stake + 2 fee = 22, and got his 20 stake refunded upon Alice's forfeit
   assert.equal(bobAfterWL, bobBeforeWL - 2);
 
   // 3. Survival Duo Forfeit: Clear Alice's 3-failure penalty box, then test Surviving partner continuing solo and auto-verifying without nagging the forfeited partner
-  await db.query("UPDATE public.profiles SET loss_streak = 0, penalty_box_until = NULL WHERE id = $1", [ids.alice]);
-  const duoSurvId = (await asUser(ids.alice, `
+  await db.query(
+    "UPDATE public.profiles SET loss_streak = 0, penalty_box_until = NULL WHERE id = $1",
+    [ids.alice],
+  );
+  const duoSurvId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Survival Duo Continuation Test',
       p_deadline := now() + interval '1 day',
@@ -305,27 +367,55 @@ test("Hardening 4: Forfeit lifecycle cleans up Referee & Partner states across S
       p_cadence := 'once',
       p_timezone := 'Asia/Kolkata'
     ) AS id
-  `, [ids.bob])).rows[0].id;
+  `,
+      [ids.bob],
+    )
+  ).rows[0].id;
 
-  await asUser(ids.bob, `SELECT public.accept_duo_challenge($1, 'Asia/Kolkata')`, [duoSurvId]);
-  await asUser(ids.alice, `SELECT public.forfeit_oath($1, 'Alice forfeits survival duo')`, [duoSurvId]);
+  await asUser(
+    ids.bob,
+    `SELECT public.accept_duo_challenge($1, 'Asia/Kolkata')`,
+    [duoSurvId],
+  );
+  await asUser(
+    ids.alice,
+    `SELECT public.forfeit_oath($1, 'Alice forfeits survival duo')`,
+    [duoSurvId],
+  );
 
   // Bob submits proof as the sole surviving member -> auto-verifies and completes the oath!
-  await asUser(ids.bob, `SELECT public.submit_oath_proof($1, 'text', NULL, 'Bob completed the survival challenge solo!')`, [duoSurvId]);
+  await asUser(
+    ids.bob,
+    `SELECT public.submit_oath_proof($1, 'text', NULL, 'Bob completed the survival challenge solo!')`,
+    [duoSurvId],
+  );
 
-  const survOath = (await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoSurvId])).rows[0];
+  const survOath = (
+    await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoSurvId])
+  ).rows[0];
   assert.equal(survOath.status, "completed");
 
-  const aliceNagCount = (await db.query("SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'verify_proof' AND status = 'pending'", [ids.alice, duoSurvId])).rows[0].cnt;
+  const aliceNagCount = (
+    await db.query(
+      "SELECT count(*)::int AS cnt FROM public.notifications WHERE user_id = $1 AND oath_id = $2 AND type = 'verify_proof' AND status = 'pending'",
+      [ids.alice, duoSurvId],
+    )
+  ).rows[0].cnt;
   assert.equal(aliceNagCount, 0);
 });
 
 test("Hardening 5: Proof review, rejection (no premature oath erasure), and re-submission across Solo, Duo, and Squad", async () => {
   // Clear any penalty box
-  await db.query("UPDATE public.profiles SET loss_streak = 0, penalty_box_until = NULL WHERE id IN ($1, $2)", [ids.alice, ids.bob]);
+  await db.query(
+    "UPDATE public.profiles SET loss_streak = 0, penalty_box_until = NULL WHERE id IN ($1, $2)",
+    [ids.alice, ids.bob],
+  );
 
   // 1. Solo Daily Oath with Nominee
-  const soloId = (await asUser(ids.alice, `
+  const soloId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Solo Daily Proof Rejection Test',
       p_deadline := now() + interval '5 days',
@@ -337,49 +427,129 @@ test("Hardening 5: Proof review, rejection (no premature oath erasure), and re-s
       p_cadence := 'daily',
       p_timezone := 'UTC'
     ) AS id
-  `)).rows[0].id;
+  `,
+    )
+  ).rows[0].id;
 
-  const proof1 = (await asUser(ids.alice, `
+  const proof1 = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Proof attempt 1 (blurry)') AS id
-  `, [soloId])).rows[0].id;
+  `,
+      [soloId],
+    )
+  ).rows[0].id;
 
   // Bob rejects proof 1 with p_fail_oath = false
-  const rej1 = (await asUser(ids.bob, `
+  const rej1 = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.reject_proof(p_oath_id := $1, p_proof_id := $2, p_reason := 'Blurry, please resubmit', p_fail_oath := false) AS res
-  `, [soloId, proof1])).rows[0].res;
+  `,
+      [soloId, proof1],
+    )
+  ).rows[0].res;
   assert.equal(rej1.success, true);
   assert.equal(rej1.status, "rejected");
 
-  const soloAfterRej = (await db.query("SELECT status FROM public.oaths WHERE id = $1", [soloId])).rows[0];
-  assert.equal(soloAfterRej.status, "active", "Oath MUST remain active after proof rejection!");
+  const soloAfterRej = (
+    await db.query("SELECT status FROM public.oaths WHERE id = $1", [soloId])
+  ).rows[0];
+  assert.equal(
+    soloAfterRej.status,
+    "active",
+    "Oath MUST remain active after proof rejection!",
+  );
 
-  const nomineeAfterRej = (await db.query("SELECT verified, verdict FROM public.nominees WHERE oath_id = $1", [soloId])).rows[0];
-  assert.equal(nomineeAfterRej.verified, false, "Nominee verified must remain false so nominee can review resubmission!");
+  const nomineeAfterRej = (
+    await db.query(
+      "SELECT verified, verdict FROM public.nominees WHERE oath_id = $1",
+      [soloId],
+    )
+  ).rows[0];
+  assert.equal(
+    nomineeAfterRej.verified,
+    false,
+    "Nominee verified must remain false so nominee can review resubmission!",
+  );
 
   // Alice submits proof attempt 2
-  const proof2 = (await asUser(ids.alice, `
+  const proof2 = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Proof attempt 2 (crystal clear)') AS id
-  `, [soloId])).rows[0].id;
+  `,
+      [soloId],
+    )
+  ).rows[0].id;
 
   // Bob approves proof 2 via pass_today_work
-  const pass1 = (await asUser(ids.bob, `
+  const pass1 = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.pass_today_work(p_oath_id := $1, p_note := 'Approved attempt 2', p_proof_id := $2) AS res
-  `, [soloId, proof2])).rows[0].res;
+  `,
+      [soloId, proof2],
+    )
+  ).rows[0].res;
   assert.equal(pass1.success, true);
 
-  const nomineeAfterPass = (await db.query("SELECT verified, verdict FROM public.nominees WHERE oath_id = $1", [soloId])).rows[0];
-  assert.equal(nomineeAfterPass.verified, false, "Nominee verified must be false for non-final day!");
+  const nomineeAfterPass = (
+    await db.query(
+      "SELECT verified, verdict FROM public.nominees WHERE oath_id = $1",
+      [soloId],
+    )
+  ).rows[0];
+  assert.equal(
+    nomineeAfterPass.verified,
+    false,
+    "Nominee verified must be false for non-final day!",
+  );
 
   // Also test nominee verification token route
-  const nomToken = (await db.query("SELECT verification_token FROM public.nominees WHERE oath_id = $1", [soloId])).rows[0].verification_token;
-  // Day 2 proof submission & approval via token
-  await asUser(ids.alice, `SELECT public.submit_oath_proof($1, 'text', NULL, 'Day 2 proof')`, [soloId]);
-  const tokenVerify = (await db.query("SELECT public.verify_nominee($1, true, 'Token approved') AS res", [nomToken])).rows[0].res;
+  await assert.rejects(
+    asUser(
+      ids.alice,
+      "select submit_oath_proof($1,'text',null,'Too early for day two')",
+      [soloId],
+    ),
+  );
+  await db.query(
+    "update oaths set last_verified_at=now()-interval '1 day' where id=$1",
+    [soloId],
+  );
+  await asUser(
+    ids.alice,
+    "select submit_oath_proof($1,'text',null,'Day 2 proof')",
+    [soloId],
+  );
+  const nomToken = (
+    await db.query("select verification_token from nominees where oath_id=$1", [
+      soloId,
+    ])
+  ).rows[0].verification_token;
+  const tokenVerify = (
+    await asUser(
+      ids.bob,
+      "select verify_nominee($1,true,'Token approved') res",
+      [nomToken],
+    )
+  ).rows[0].res;
+  await assert.rejects(
+    asUser(ids.bob, "select verify_nominee($1,true)", [nomToken]),
+  );
   assert.equal(tokenVerify.success, true);
   assert.equal(tokenVerify.current_day, 3);
 
   // 2. Duo Daily Challenge with Peer Rejection
-  const duoId = (await asUser(ids.alice, `
+  const duoId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Duo Proof Rejection Flow Test',
       p_deadline := now() + interval '3 days',
@@ -391,40 +561,85 @@ test("Hardening 5: Proof review, rejection (no premature oath erasure), and re-s
       p_cadence := 'daily',
       p_timezone := 'UTC'
     ) AS id
-  `, [ids.bob])).rows[0].id;
+  `,
+      [ids.bob],
+    )
+  ).rows[0].id;
 
   await asUser(ids.bob, `SELECT public.accept_duo_challenge($1)`, [duoId]);
 
-  const duoProof1 = (await asUser(ids.alice, `
+  const duoProof1 = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Alice gym photo (dark)') AS id
-  `, [duoId])).rows[0].id;
+  `,
+      [duoId],
+    )
+  ).rows[0].id;
 
   // Bob rejects proof 1
-  const duoRej = (await asUser(ids.bob, `
+  const duoRej = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.reject_proof(p_oath_id := $1, p_proof_id := $2, p_reason := 'Too dark to verify gym badge', p_fail_oath := false) AS res
-  `, [duoId, duoProof1])).rows[0].res;
+  `,
+      [duoId, duoProof1],
+    )
+  ).rows[0].res;
   assert.equal(duoRej.success, true);
 
-  const duoOathAfter = (await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoId])).rows[0];
-  assert.equal(duoOathAfter.status, "active", "Duo oath MUST remain active on proof rejection!");
+  const duoOathAfter = (
+    await db.query("SELECT status FROM public.oaths WHERE id = $1", [duoId])
+  ).rows[0];
+  assert.equal(
+    duoOathAfter.status,
+    "active",
+    "Duo oath MUST remain active on proof rejection!",
+  );
 
-  const aliceMember = (await db.query("SELECT status, proof_submitted FROM public.group_members WHERE oath_id = $1 AND user_id = $2", [duoId, ids.alice])).rows[0];
+  const aliceMember = (
+    await db.query(
+      "SELECT status, proof_submitted FROM public.group_members WHERE oath_id = $1 AND user_id = $2",
+      [duoId, ids.alice],
+    )
+  ).rows[0];
   assert.equal(aliceMember.status, "joined", "Alice must remain joined!");
-  assert.equal(aliceMember.proof_submitted, false, "proof_submitted must be reset so Alice can submit again!");
+  assert.equal(
+    aliceMember.proof_submitted,
+    false,
+    "proof_submitted must be reset so Alice can submit again!",
+  );
 
   // Alice resubmits
-  const duoProof2 = (await asUser(ids.alice, `
+  const duoProof2 = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Alice gym photo with badge visible') AS id
-  `, [duoId])).rows[0].id;
+  `,
+      [duoId],
+    )
+  ).rows[0].id;
 
   // Bob approves Alice's resubmitted proof
-  const duoPass = (await asUser(ids.bob, `
+  const duoPass = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.pass_today_work(p_oath_id := $1, p_note := 'Badge verified and clear', p_proof_id := $2) AS res
-  `, [duoId, duoProof2])).rows[0].res;
+  `,
+      [duoId, duoProof2],
+    )
+  ).rows[0].res;
   assert.equal(duoPass.success, true);
 
   // 3. Squad Quorum Flow
-  const squadId = (await asUser(ids.alice, `
+  const squadId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Squad Quorum Proof Flow Test',
       p_deadline := now() + interval '3 days',
@@ -438,26 +653,48 @@ test("Hardening 5: Proof review, rejection (no premature oath erasure), and re-s
       p_cadence := 'daily',
       p_timezone := 'UTC'
     ) AS id
-  `)).rows[0].id;
+  `,
+    )
+  ).rows[0].id;
 
   await asUser(ids.bob, `SELECT public.join_squad($1, 0, 'UTC')`, [squadId]);
-  await db.query("UPDATE public.oaths SET status = 'active' WHERE id = $1", [squadId]);
+  await db.query("UPDATE public.oaths SET status = 'active' WHERE id = $1", [
+    squadId,
+  ]);
 
-  await asUser(ids.alice, `
+  await asUser(
+    ids.alice,
+    `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Alice squad proof') AS id
-  `, [squadId]);
+  `,
+    [squadId],
+  );
 
-  const aliceSquadMemberId = (await db.query("SELECT id FROM public.group_members WHERE oath_id = $1 AND user_id = $2", [squadId, ids.alice])).rows[0].id;
+  const aliceSquadMemberId = (
+    await db.query(
+      "SELECT id FROM public.group_members WHERE oath_id = $1 AND user_id = $2",
+      [squadId, ids.alice],
+    )
+  ).rows[0].id;
 
   // Bob casts quorum vote approving Alice
-  const voteRes = (await asUser(ids.bob, `
+  const voteRes = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.cast_squad_vote(p_oath_id := $1, p_member_id := $2, p_approve := true) AS res
-  `, [squadId, aliceSquadMemberId])).rows[0].res;
+  `,
+      [squadId, aliceSquadMemberId],
+    )
+  ).rows[0].res;
   assert.equal(voteRes.success, true);
   assert.equal(voteRes.verdict, "approved");
 
   // 4. Test Final Day / Single-Deadline pass_today_work invoking handle_profile_completion
-  const singleOathId = (await asUser(ids.alice, `
+  const singleOathId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.create_oath_with_stake(
       p_oath_statement := 'Single Deadline Completion Test',
       p_deadline := now() + interval '1 day',
@@ -469,22 +706,314 @@ test("Hardening 5: Proof review, rejection (no premature oath erasure), and re-s
       p_cadence := 'once',
       p_timezone := 'UTC'
     ) AS id
-  `)).rows[0].id;
+  `,
+    )
+  ).rows[0].id;
 
-  const singleProofId = (await asUser(ids.alice, `
+  const singleProofId = (
+    await asUser(
+      ids.alice,
+      `
     SELECT public.submit_oath_proof($1, 'text', NULL, 'Finished whole task!') AS id
-  `, [singleOathId])).rows[0].id;
+  `,
+      [singleOathId],
+    )
+  ).rows[0].id;
 
   // Bob clicks "Pass Today's Work"
-  const passRes = (await asUser(ids.bob, `
+  const passRes = (
+    await asUser(
+      ids.bob,
+      `
     SELECT public.pass_today_work(p_oath_id := $1, p_note := 'Passed final work', p_proof_id := $2) AS res
-  `, [singleOathId, singleProofId])).rows[0].res;
+  `,
+      [singleOathId, singleProofId],
+    )
+  ).rows[0].res;
   assert.equal(passRes.success, true);
 
-  const completedOath = (await db.query("SELECT status FROM public.oaths WHERE id = $1", [singleOathId])).rows[0];
+  const completedOath = (
+    await db.query("SELECT status FROM public.oaths WHERE id = $1", [
+      singleOathId,
+    ])
+  ).rows[0];
   assert.equal(completedOath.status, "completed");
 
-  const aliceAfterComp = (await db.query("SELECT oaths_completed FROM public.profiles WHERE id = $1", [ids.alice])).rows[0];
-  assert.ok(Number(aliceAfterComp.oaths_completed) >= 1, "Alice oaths_completed must be incremented by handle_profile_completion!");
+  const aliceAfterComp = (
+    await db.query(
+      "SELECT oaths_completed FROM public.profiles WHERE id = $1",
+      [ids.alice],
+    )
+  ).rows[0];
+  assert.ok(
+    Number(aliceAfterComp.oaths_completed) >= 1,
+    "Alice oaths_completed must be incremented by handle_profile_completion!",
+  );
 });
 
+const scalar = async (user, sql, args = []) =>
+  (await asUser(user, "select (" + "select " + sql + ") as value", args))
+    .rows[0]?.value;
+const balance = async (user) =>
+  Number(await scalar(user, "balance from wallets where user_id=$1", [user]));
+const create = (kind, method, extra = "", args = []) =>
+  scalar(
+    ids.alice,
+    `create_oath_with_stake('Regression challenge',now()+interval '2 days','${kind}','${method}','fiat',10,p_cadence:='once'${extra})`,
+    args,
+  );
+const submit = (id) =>
+  scalar(
+    ids.alice,
+    "submit_oath_proof($1,'text',null,'Finished my assignment')",
+    [id],
+  );
+const expire = async (id) => {
+  await db.query(
+    "update oaths set deadline=now()-interval '1 minute' where id=$1",
+    [id],
+  );
+  await scalar(null, "auto_resolve_expired_oaths()");
+};
+test("Cancellation only returns funded positions, never an invite", async () => {
+  await db.exec(
+    "update wallets set balance=500;update profiles set penalty_box_until=null,loss_streak=0",
+  );
+  const id = await create("duo", "peer", ",p_opponent_id:=$1", [ids.bob]);
+  await scalar(ids.alice, "cancel_pending_oath($1)", [id]);
+  assert.equal(await balance(ids.bob), 500);
+  assert.equal(await balance(ids.alice), 499);
+  await assert.rejects(scalar(ids.alice, "cancel_pending_oath($1)", [id]));
+});
+test("Pending review survives expiry, stale proof and oath-id credentials fail", async () => {
+  const id = await create("solo", "nominee", ",p_nominee_email:='@bob_user'");
+  const proof = await submit(id);
+  await assert.rejects(submit(id));
+  await expire(id);
+  assert.equal(
+    await scalar(null, "status from oaths where id=$1", [id]),
+    "active",
+  );
+  await assert.rejects(scalar(ids.bob, "verify_nominee($1,true)", [id]));
+  await assert.rejects(
+    scalar(ids.charlie, "pass_today_work($1,null,$2)", [id, proof]),
+  );
+  await scalar(ids.bob, "pass_today_work($1,null,$2)", [id, proof]);
+  await assert.rejects(
+    scalar(ids.bob, "pass_today_work($1,null,$2)", [id, proof]),
+  );
+  assert.equal(
+    await scalar(null, "count(*)::int from wall_entries where oath_id=$1", [
+      id,
+    ]),
+    0,
+  );
+});
+test("Joining twice charges once and capacity and price are enforced", async () => {
+  const id = await create(
+    "lobby",
+    "quorum",
+    ",p_min_players:=2,p_max_players:=2",
+  );
+  const before = await balance(ids.bob);
+  await assert.rejects(scalar(ids.bob, "join_squad($1,5)", [id]));
+  const join = () => scalar(ids.bob, "join_squad($1,10)", [id]);
+  assert.equal(await join(), await join());
+  assert.equal(await balance(ids.bob), before - 11);
+  await assert.rejects(scalar(ids.charlie, "join_squad($1,10)", [id]));
+  const proof = await submit(id);
+  await assert.rejects(
+    scalar(ids.bob, "pass_today_work($1,null,$2)", [id, proof]),
+  );
+  await scalar(
+    ids.bob,
+    "cast_squad_vote($1,(select id from group_members where oath_id=$1 and user_id=$2),true)",
+    [id, ids.alice],
+  );
+  const paid = await balance(ids.alice);
+  await expire(id);
+  assert.equal(await balance(ids.alice), paid);
+  assert.equal(
+    await scalar(null, "status from oaths where id=$1", [id]),
+    "completed",
+  );
+});
+test("Withdrawal terminal states are exclusive and refunds are unique", async () => {
+  const before = await balance(ids.bob);
+  const withdraw = async () =>
+    (await scalar(ids.bob, "withdraw_funds(10,'sandbox')")).transaction_id;
+  await assert.rejects(scalar(ids.bob, "withdraw_funds(0.001,'sandbox')"));
+  const tx = await withdraw();
+  await assert.rejects(scalar(ids.admin, "admin_process_withdrawal($1)", [tx]));
+  await scalar(ids.admin, "admin_record_payout($1,'manual-test')", [tx]);
+  await assert.rejects(scalar(ids.admin, "admin_reject_withdrawal($1)", [tx]));
+  const tx2 = await withdraw();
+  await scalar(ids.admin, "admin_reject_withdrawal($1)", [tx2]);
+  await assert.rejects(scalar(ids.admin, "admin_reject_withdrawal($1)", [tx2]));
+  await assert.rejects(
+    scalar(ids.admin, "admin_record_payout($1,'late')", [tx2]),
+  );
+  assert.equal(await balance(ids.bob), before - 10);
+});
+test("Pause, block, permissions and private storage are enforced", async () => {
+  await scalar(ids.admin, "admin_pause(true,'maintenance')");
+  await assert.rejects(scalar(null, "auto_resolve_expired_oaths()"));
+  await scalar(ids.admin, "admin_pause(false,'recovered')");
+  await scalar(ids.admin, "admin_set_blocked($1,true)", [ids.bob]);
+  await assert.rejects(scalar(ids.bob, "withdraw_funds(10,'sandbox')"));
+  await scalar(ids.admin, "admin_set_blocked($1,false)", [ids.bob]);
+  assert.equal(
+    await scalar(null, "public from storage.buckets where id='oath-proofs'"),
+    false,
+  );
+  const id = await create("solo", "nominee", ",p_nominee_email:='@bob_user'");
+  const key = id + "/" + ids.alice + "/photo.jpg";
+  await db.exec("set role authenticated");
+  try {
+    await asUser(
+      ids.alice,
+      "insert into storage.objects(bucket_id,name) values('oath-proofs',$1)",
+      [key],
+    );
+    await scalar(ids.alice, "submit_oath_proof($1,'photo',$2)", [id, key]);
+    assert.equal(
+      await scalar(ids.charlie, "count(*)::int from storage.objects"),
+      0,
+    );
+    assert.equal(
+      await scalar(ids.bob, "count(*)::int from storage.objects"),
+      1,
+    );
+    await assert.rejects(scalar(ids.alice, "auto_resolve_expired_oaths()"));
+    await assert.rejects(
+      scalar(ids.alice, "settle_oath($1,'completed')", [id]),
+    );
+    await assert.rejects(asUser(ids.charlie, "update wallets set balance=100"));
+    await assert.rejects(
+      asUser(
+        ids.charlie,
+        "insert into notifications(user_id,type) values($1,'system')",
+        [ids.alice],
+      ),
+    );
+    await db.exec("reset role;set role anon");
+    await assert.rejects(scalar(null, "auto_resolve_ghosted_proofs()"));
+    assert.equal(await scalar(null, "count(*)::int from storage.objects"), 0);
+  } finally {
+    await db.exec("reset role");
+  }
+});
+test("Daily lobby deadlines and abandoned duo invitations release only the correct escrow", async () => {
+  await db.exec("update profiles set penalty_box_until=null,loss_streak=0");
+  const id = await scalar(
+    ids.alice,
+    "create_oath_with_stake('Local midnight',now()+interval '3 days','lobby','peer','fiat',10,2,3,p_timezone:='Asia/Kolkata',p_daily_deadline:=now()+interval '1 year')",
+  );
+  await scalar(ids.bob, "join_squad($1,10)", [id]);
+  assert.equal(
+    await scalar(null, "verification_method from oaths where id=$1", [id]),
+    "quorum",
+  );
+  assert.equal(
+    await scalar(
+      null,
+      "daily_deadline<now()+interval '25 hours' from oaths where id=$1",
+      [id],
+    ),
+    true,
+  );
+  await db.query(
+    "update group_members set daily_deadline=now()-interval '1 hour' where oath_id=$1 and user_id=$2",
+    [id, ids.bob],
+  );
+  await scalar(null, "auto_resolve_expired_oaths()");
+  assert.equal(
+    await scalar(
+      null,
+      "status from group_members where oath_id=$1 and user_id=$2",
+      [id, ids.bob],
+    ),
+    "failed",
+  );
+  assert.equal(
+    await scalar(null, "status from oaths where id=$1", [id]),
+    "active",
+  );
+  const before = await balance(ids.alice);
+  const invite = await create("duo", "peer", ",p_opponent_id:=$1", [ids.bob]);
+  await expire(invite);
+  assert.equal(await balance(ids.alice), before - 1);
+  assert.equal(
+    await scalar(null, "status from oaths where id=$1", [invite]),
+    "cancelled",
+  );
+});
+test("Completed duo reviewers can finish a pending peer review without another payout", async () => {
+  const id = await create("duo", "peer", ",p_opponent_id:=$1", [ids.bob]);
+  await scalar(ids.bob, "accept_duo_challenge($1)", [id]);
+  const first = await submit(id);
+  const second = await scalar(
+    ids.bob,
+    "submit_oath_proof($1,'text',null,'Second participant evidence')",
+    [id],
+  );
+  await scalar(ids.bob, "pass_today_work($1,null,$2)", [id, first]);
+  const paid = await balance(ids.alice);
+  await assert.rejects(
+    scalar(ids.bob, "pass_today_work($1,null,$2)", [id, first]),
+  );
+  await scalar(ids.alice, "pass_today_work($1,null,$2)", [id, second]);
+  assert.equal(await balance(ids.alice), paid);
+  assert.equal(
+    await scalar(null, "status from oaths where id=$1", [id]),
+    "completed",
+  );
+});
+test("Ghosted reviews and duplicate sweeps never seize unrelated escrow", async () => {
+  const id = await create("solo", "nominee", ",p_nominee_email:='@bob_user'");
+  const proof = await submit(id);
+  const before = Number(
+    await scalar(ids.alice, "escrow_locked from wallets where user_id=$1", [
+      ids.alice,
+    ]),
+  );
+  await db.query(
+    "update proofs set review_deadline=now()-interval '1 minute' where id=$1",
+    [proof],
+  );
+  await scalar(null, "auto_resolve_ghosted_proofs()");
+  assert.equal(await scalar(null, "auto_resolve_ghosted_proofs()"), 0);
+  assert.equal(
+    Number(
+      await scalar(ids.alice, "escrow_locked from wallets where user_id=$1", [
+        ids.alice,
+      ]),
+    ),
+    before - 10,
+  );
+});
+test("Reversal events deduplicate and prevent pending credit", async () => {
+  await db.query(
+    "insert into payment_orders(provider,provider_order_id,user_id,gateway_amount,wallet_amount,currency) values('paypal','cancel-test',$1,10,10,'USD')",
+    [ids.charlie],
+  );
+  for (let i = 0; i < 2; i++)
+    await scalar(
+      null,
+      "payment_event('paypal','evt','cancel-test','reversal')",
+    );
+  assert.equal(
+    await scalar(
+      null,
+      "count(*)::int from oath_internal.payment_events where event_id='evt'",
+    ),
+    1,
+  );
+  await assert.rejects(
+    scalar(
+      null,
+      "credit_verified_payment('paypal','cancel-test','capture',$1,10,'USD')",
+      [ids.charlie],
+    ),
+  );
+});
