@@ -928,8 +928,12 @@
     padding: 0 9px;
     font-size: 12px;
   }
-  .appbar .brand svg.lettering {
-    display: none;
+  .appbar .brand .lettering {
+    position:absolute;
+    overflow:hidden;
+    width:1px;
+    height:1px;
+    clip-path:inset(50%);
   }
 }
 .dashboard .composer textarea[aria-label="I swear to"]:focus { outline:none }

@@ -22,19 +22,12 @@ export function Brand() {
           d="M55 5l5 1-12 56-6-1 9-40Q41 8 16 7Q37-1 54 10Z"
         />
       </svg>
-      <svg
-        viewBox="0 0 145 40"
-        className="lettering"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <g transform="translate(7 1) skewX(-10)" fillRule="evenodd">
-          <path d="M0 19Q0 0 19 0T38 19T19 38T0 19M12 19Q12 29 19 29T26 19T19 9T12 19" />
-          <path d="M35 37L47 1H63L75 37H62L60 30H49L47 37ZM51 22H58L55 9Z" />
-          <path d="M67 1H101V11H90V37H78V11H70ZM104 1H116V14H126V1H138V37H126V24H116V37H104Z" />
-        </g>
-      </svg>
-      <span className="sr-only">OATH</span>
+      <span className="lettering">
+        OATH
+        <svg aria-hidden="true" viewBox="0 0 100 10" fill="none">
+          <path d="M2 8Q38 -2 98 3Q53 4 14 9L17 7Z" fill="var(--red)" />
+        </svg>
+      </span>
     </span>
   );
 }

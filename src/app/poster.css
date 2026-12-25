@@ -164,11 +164,22 @@
   gap: 0.19em;
   vertical-align: middle;
 }
-.brand svg {
+.brand > svg {
   width: 1.55em;
 }
 .brand .lettering {
-  width: 3.05em;
+  position:relative;
+  font-family:var(--font-geist-sans);
+  font-weight:850;
+  font-size:1.1em;
+  letter-spacing:-.075em;
+  line-height:1;
+}
+.brand .lettering svg {
+  position:absolute;
+  width:100%;
+  left:1%;
+  bottom:-.11em;
 }
 .landing {
   overflow: clip;

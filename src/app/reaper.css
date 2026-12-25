@@ -345,8 +345,7 @@
     .slip:hover {
       rotate: 0deg;
     }
-    .dashboard .entry:hover,
-    .dashboard .option:hover {
+    .dashboard .entry:hover {
       background-color: var(--surface-raised);
     }
   }
