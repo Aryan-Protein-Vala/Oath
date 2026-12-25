@@ -47,6 +47,31 @@ begin
   then raise exception 'Missing sweep token in Vault'; end if;
 end $$;
 
+-- pg_net can report a transport failure after the cron transaction commits.
+-- Check only the latest delivery in this five-minute slot. A missing response
+-- may still be in flight. Never retry an HTTP response or a completed sweep.
+create index if not exists sweep_requests_by_time on oath_scheduler.requests(submitted_at desc);
+create or replace function oath_scheduler.retry_transport() returns bigint
+language plpgsql security invoker set search_path = pg_catalog, pg_temp as $$
+declare
+  slot timestamptz := date_bin(interval '5 minutes', now(), timestamptz '2000-01-01 00:00:00+00');
+  latest bigint;
+begin
+  if not pg_try_advisory_xact_lock(872491035) then return null; end if;
+  select request_id into latest from oath_scheduler.requests
+    where submitted_at >= slot order by submitted_at desc, request_id desc limit 1;
+  if latest is null or now() >= slot + interval '4 minutes'
+     or (select count(*) from oath_scheduler.requests where submitted_at >= slot) >= 3
+  then return null; end if;
+  if exists(select from net._http_response where id=latest and status_code is null
+      and (error_msg is not null or timed_out)) then
+    return oath_scheduler.sweep();
+  end if;
+  return null;
+end $$;
+revoke all on function oath_scheduler.retry_transport() from public, anon, authenticated;
+
 -- A named job is updated in place when this script is reapplied.
 select cron.schedule('oath-sweep', '*/5 * * * *', 'select oath_scheduler.sweep()');
+select cron.schedule('oath-sweep-delivery', '15 seconds', 'select oath_scheduler.retry_transport()');
 commit;
