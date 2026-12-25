@@ -144,6 +144,15 @@ export async function capturePayPalOrder(orderId: string) {
   return data;
 }
 
+export class PayPalLookupError extends Error {
+  constructor(
+    readonly status: number,
+    readonly missing: boolean,
+  ) {
+    super(`PayPal order lookup failed (HTTP ${status})`);
+  }
+}
+
 export async function getPayPalOrder(orderId: string) {
   const token = await getPayPalAccessToken();
   const baseUrl = getPayPalApiBaseUrl();
@@ -159,7 +168,10 @@ export async function getPayPalOrder(orderId: string) {
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch PayPal order");
+    throw new PayPalLookupError(
+      response.status,
+      response.status === 404 && data?.name === "RESOURCE_NOT_FOUND",
+    );
   }
 
   return data;

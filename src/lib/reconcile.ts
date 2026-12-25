@@ -1,5 +1,5 @@
 import Razorpay from "razorpay";
-import { getPayPalOrder } from "./paypal";
+import { getPayPalOrder, PayPalLookupError } from "./paypal";
 import { bounded, minorUnits, paypalCapture } from "./payment-validation";
 import type { createAdminClient } from "./supabase/server";
 
@@ -16,6 +16,7 @@ export async function reconcile(admin: ReturnType<typeof createAdminClient>) {
     data.map(async (row) => {
       const order = row.provider_order_id;
       let payment;
+      let note = "Awaiting verified capture";
       try {
         if (row.provider === "paypal") {
           const capture = paypalCapture(await getPayPalOrder(order), order);
@@ -52,6 +53,23 @@ export async function reconcile(admin: ReturnType<typeof createAdminClient>) {
           if (error) throw error;
           return true;
         }
+      } catch (error) {
+        // A missing historical order is not evidence of a capture or cancellation.
+        // Preserve the pending order for review and recheck it on the normal backoff.
+        if (
+          error instanceof PayPalLookupError &&
+          error.missing &&
+          Date.parse(row.created_at) < Date.now() - 30 * 86400000
+        ) {
+          note = "PayPal order unavailable (404), review required";
+          return "review";
+        }
+        note = payment
+          ? "Credit pending"
+          : error instanceof PayPalLookupError
+            ? error.message
+            : "Provider lookup failed";
+        throw error;
       } finally {
         const retry = Math.min(86400, 300 * 2 ** Math.min(row.attempts, 9));
         const { error } = await admin
@@ -59,9 +77,7 @@ export async function reconcile(admin: ReturnType<typeof createAdminClient>) {
           .update({
             attempts: row.attempts + 1,
             next_check: new Date(Date.now() + retry * 1000).toISOString(),
-            last_error: payment
-              ? "Credit pending"
-              : "Awaiting verified capture",
+            last_error: note,
           })
           .eq("id", row.id)
           .eq("status", "pending");
@@ -72,7 +88,12 @@ export async function reconcile(admin: ReturnType<typeof createAdminClient>) {
   );
   return {
     checked: results.length,
-    credited: results.filter((r) => r.status === "fulfilled" && r.value).length,
+    credited: results.filter(
+      (r) => r.status === "fulfilled" && r.value === true,
+    ).length,
+    review: results.filter(
+      (r) => r.status === "fulfilled" && r.value === "review",
+    ).length,
     failed: results.filter((r) => r.status === "rejected").length,
   };
 }
