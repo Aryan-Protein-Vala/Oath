@@ -1,15 +1,11 @@
 "use client";
 import Link from "next/link";
 import { ArrowUpRight, Plus, Crosshair, Camera, Skull } from "lucide-react";
-import {
-  motion,
-  useScroll,
-  useReducedMotion,
-  useTransform,
-} from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, useState } from "react";
 import { formatCurrency, stakeWithFee } from "@/lib/utils";
 import { choices, consequences } from "@/lib/consequences";
+import McpShowcase from "./McpShowcase";
 import { Hero } from "./ui/hero";
 import { Reaper, Brand } from "./ui/brand";
 import { HandWrittenTitle } from "./ui/hand-writing-text";
@@ -184,7 +180,6 @@ function ConsequenceDemo() {
 }
 export default function LandingView() {
   const journey = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
   const { scrollYProgress: progress } = useScroll({
     target: journey,
     offset: ["start 90%", "end 55%"],
@@ -212,7 +207,7 @@ export default function LandingView() {
                 stroke="currentColor"
                 strokeWidth="3"
                 strokeLinecap="round"
-                style={{ pathLength: reduce ? 1 : ink }}
+                style={{ pathLength: ink }}
               />
             </svg>
             {steps.map(({ name, body, icon: Icon }, i) => (
@@ -227,6 +222,7 @@ export default function LandingView() {
           </div>
         </section>
         <ConsequenceDemo />
+        <McpShowcase />
         <section className="cost" id="stakes">
           <div>
             <h2>Wallet autopsy.</h2>
@@ -296,6 +292,7 @@ export default function LandingView() {
           <Reaper />
         </div>
         <nav>
+          <a href="#mcp">OATH MCP</a>
           {["Terms", "Privacy", "Refund", "Disclaimer", "Contact"].map(
             (label) => (
               <Link

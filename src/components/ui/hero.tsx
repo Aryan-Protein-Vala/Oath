@@ -50,6 +50,7 @@ export function Hero() {
         <nav className={open ? "expanded" : ""} onClick={() => toggle(false)}>
           <a href="#how">How it works</a>
           <a href="#community">Consequences</a>
+          <a href="#mcp">MCP</a>
           <a href="#stakes">Fees</a>
           <a href="#faq">FAQs</a>
           <Link href="/contact">Contact</Link>
@@ -118,12 +119,10 @@ export function Hero() {
         >
           <motion.div
             style={
-              reduce
-                ? undefined
-                : ({
-                    "--drift": driftAngle,
-                    "--lift": liftDistance,
-                  } as import("framer-motion").MotionStyle)
+              {
+                "--drift": reduce ? "0deg" : driftAngle,
+                "--lift": reduce ? "0px" : liftDistance,
+              } as import("framer-motion").MotionStyle
             }
           >
             <Reaper poster />

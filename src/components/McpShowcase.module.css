@@ -1,0 +1,214 @@
+section.showcase[id] {
+  background: var(--background);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 0.88fr;
+  gap: 8%;
+}
+.showcase > div {
+  min-width: 0;
+}
+.kicker {
+  display: block;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+.showcase[id] h2 {
+  font-size: clamp(43px, 5.5vw, 80px);
+}
+.showcase em {
+  font:
+    700 1.16em/0.8 Caveat,
+    cursive;
+  letter-spacing: -0.06em;
+  color: var(--accent);
+  display: inline-block;
+  transform: rotate(-6deg);
+}
+.showcase[id] p {
+  color: var(--muted);
+  margin-top: 24px;
+  max-width: 41ch;
+}
+.hosts {
+  display: inline-flex;
+  gap: 4px;
+  margin: 28px 0 16px;
+  padding: 4px;
+  background: var(--surface-raised);
+  border-radius: 100px;
+}
+.hosts button,
+.address button {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 100px;
+  font-size: 15px;
+  font-weight: 750;
+}
+.hosts [aria-pressed="true"],
+.address button {
+  background: var(--foreground);
+  color: var(--surface);
+}
+.guide {
+  max-width: 465px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.guide a,
+.address button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide a {
+  font-weight: 750;
+  min-height: 44px;
+  color: var(--accent);
+}
+.address {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  padding: 7px 7px 7px 20px;
+  border-radius: 24px;
+  margin: 16px 0 8px;
+}
+.address code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  font:
+    500 clamp(12px, 1vw, 14px)/1.5 ui-monospace,
+    monospace;
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  font-size: clamp(17px, 1.45vw, 22px);
+  line-height: 1.28;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.thread figcaption {
+  font:
+    700 24px/1.2 Caveat,
+    cursive;
+  transform: rotate(-4deg);
+  color: var(--muted);
+  align-self: center;
+  margin-bottom: 12px;
+}
+.ask,
+.reply,
+.verdict div {
+  padding: 1em 1.2em;
+  max-width: 78%;
+  border-radius: 1.55em 1.55em 1.55em 0.3em;
+  background: var(--surface);
+}
+.ask {
+  align-self: flex-end;
+  border-radius: 1.55em 1.55em 0.3em 1.55em;
+  background: var(--foreground);
+  color: var(--surface);
+}
+.proof {
+  align-self: flex-end;
+  position: relative;
+  width: 46%;
+  margin: -6px 0 12px;
+}
+.proof svg {
+  width: 92%;
+  margin-inline: auto;
+  transform: rotate(4deg);
+}
+.proof small {
+  position: absolute;
+  right: 6%;
+  bottom: -13px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.verdict {
+  display: flex;
+  align-items: flex-end;
+  gap: 2%;
+}
+.verdict b {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 0.18em;
+}
+.verdict svg {
+  width: 23%;
+  flex-shrink: 0;
+  transform: rotate(-9deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .proof svg,
+  .verdict svg,
+  .guide a svg,
+  .hosts button,
+  .address button {
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.2s,
+      background 0.2s;
+  }
+  .guide a:hover svg {
+    transform: translate(3px, -3px);
+  }
+  .thread:hover .proof svg {
+    transform: translate(-12px, -5px) rotate(-6deg);
+  }
+  .thread:hover .verdict svg {
+    transform: rotate(4deg);
+  }
+}
+@media (hover: hover) {
+  .address button:hover {
+    background: var(--accent);
+    color: var(--surface);
+  }
+  .hosts [aria-pressed="false"]:hover {
+    color: var(--accent);
+  }
+}
+@media (max-width: 800px) {
+  section.showcase[id] {
+    grid-template-columns: 100%;
+    gap: 38px;
+  }
+  .showcase[id] h2 {
+    font-size: clamp(39px, 11vw, 68px);
+  }
+  .thread {
+    max-width: 470px;
+    margin: auto;
+    gap: 12px;
+  }
+  .address code {
+    font: 600 13px/1.4 var(--font-geist-sans);
+    letter-spacing: -0.02em;
+  }
+  .address {
+    padding-left: 14px;
+  }
+  .address button {
+    padding: 0 13px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .thread figcaption {
+    font-size: 21px;
+    margin-bottom: 8px;
+  }
+}
