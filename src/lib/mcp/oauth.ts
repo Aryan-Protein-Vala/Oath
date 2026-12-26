@@ -14,6 +14,7 @@ export const digest = (s: string) =>
 const secret = () => randomBytes(32).toString("base64url");
 const redirects = [
   "https://chatgpt.com/connector_platform_oauth_redirect",
+  "https://chatgpt.com/connector/oauth/2lzDbLfesd7n",
   "https://claude.ai/api/mcp/auth_callback",
   ...(process.env.OATH_MCP_REDIRECTS || "")
     .split(",")
