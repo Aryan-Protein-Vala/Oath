@@ -6,7 +6,7 @@ import { Brand } from "@/components/ui/brand";
 export const metadata = {
   title: "Connect an assistant · OATH",
   robots: { index: false },
-  referrer: "no-referrer" as const,
+  referrer: "same-origin" as const,
 };
 export default async function ConnectPage({
   searchParams,
