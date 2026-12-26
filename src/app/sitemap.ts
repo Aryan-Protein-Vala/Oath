@@ -1,0 +1,25 @@
+import type { MetadataRoute } from "next";
+import { BLOG_BASE, posts } from "./blog/posts";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    {
+      url: BLOG_BASE,
+      lastModified: new Date("2026-12-26"),
+      changeFrequency: "weekly",
+      priority: 1,
+    },
+    {
+      url: `${BLOG_BASE}/blog`,
+      lastModified: new Date("2026-12-26"),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    ...posts.map((post) => ({
+      url: `${BLOG_BASE}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+  ];
+}
