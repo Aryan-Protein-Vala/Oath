@@ -47,6 +47,13 @@ export default function Policy() {
             platform, after which they are subject to routine deletion.
           </p>
 
+          <p>
+            Social Ransom stores your chosen number, message and optional photo
+            privately with your oath. Your referee cannot see them. You choose
+            the recipient and confirm delivery in your messaging app. Dare Pact
+            terms are visible to invited players before they join.
+          </p>
+
           <h2>4. Public Profiles & The Wall</h2>
           <p>
             If you select &ldquo;Wall of Shame&rdquo; as a consequence for your

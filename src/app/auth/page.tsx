@@ -115,7 +115,7 @@ function AuthForm() {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     setError(null);
-    const { error: err } = await signInWithGoogle();
+    const { error: err } = await signInWithGoogle(redirectUrl);
     if (err) {
       setError(err);
       showToast(err, "error");

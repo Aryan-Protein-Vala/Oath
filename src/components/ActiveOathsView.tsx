@@ -1,5 +1,6 @@
 "use client";
 import { calculateHouseCut } from "@/lib/utils";
+import OathResults from "./OathResults";
 import {consequenceLabel,consequences} from "@/lib/consequences";
 import {Reaper} from "./ui/brand";
 
@@ -41,14 +42,17 @@ export function isNomineeRefereeForOath(oath: Oath, userId?: string, userEmail?:
 }
 
 interface ActiveOathsViewProps {
+  initialOathId?: string;
   oaths: Oath[];
   loading?: boolean;
   onProofSubmitted?: () => void;
   onCreateClick?: () => void;
 }
 
-export default function ActiveOathsView({ oaths, loading = false, onProofSubmitted, onCreateClick }: ActiveOathsViewProps) {
+export default function ActiveOathsView({ initialOathId, oaths, loading = false, onProofSubmitted, onCreateClick }: ActiveOathsViewProps) {
   const { user, profile } = useAuth();
+  const [results,setResults]=useState<{target?:string}|null>(()=>initialOathId&&!oaths.some(o=>o.id===initialOathId)?{target:initialOathId}:null);
+  const past=<button className="text-sm font-bold p-3" onClick={()=>setResults({})}>Recent results</button>;
   const [filterType, setFilterType] = useState<"all" | "solo" | "duo" | "squad" | "lobby">("all");
   
   const isReferee = (o: Oath) => isNomineeRefereeForOath(o, user?.id, user?.email, profile?.username);
@@ -63,7 +67,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
   });
 
   const [selectedOathId, setSelectedOathId] = useState<string | null>(
-    filteredOaths.length > 0 ? filteredOaths[0].id : (oaths.length > 0 ? oaths[0].id : null)
+    initialOathId ?? (filteredOaths.length > 0 ? filteredOaths[0].id : (oaths.length > 0 ? oaths[0].id : null))
   );
   const [showProofModal, setShowProofModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -73,7 +77,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
   const [consentModal, setConsentModal] = useState<{ oath: Oath; type: "duo" | "squad" } | null>(null);
   const [refereeAction, setRefereeAction] = useState<{ type: "need_more_proof" | "reject"; oath: Oath } | null>(null);
   // On mobile, track whether we're showing the detail panel or list
-  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+  const [mobileShowDetail, setMobileShowDetail] = useState(!!initialOathId);
 
   // Selected oath lookup
   const selectedOath = oaths.find((o) => o.id === selectedOathId) || filteredOaths[0] || oaths[0] || null;
@@ -86,6 +90,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
     }
   }, [oaths, filteredOaths, selectedOathId]);
 
+  if (results) return <OathResults target={results.target} back={()=>{setResults(null);setMobileShowDetail(false)}}/>;
   if (loading && oaths.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center p-6">
@@ -106,6 +111,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
           <div className="max-w-52 mx-auto"><Reaper/></div>
           <h1 className="page-title">No active oaths</h1>
           <p className="text-sm text-muted mt-3 mb-6">Even the Reaper is scrolling out of boredom.</p>
+          <div>{past}</div>
           {onCreateClick && (
             <button
               onClick={onCreateClick}
@@ -135,7 +141,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
           <div className="px-4 py-2.5 flex items-center justify-between">
             <span className="text-xs font-bold text-zinc-700 dark:text-zinc-400">
               My oaths <small>{filteredOaths.length}</small>
-            </span>
+            </span>{past}
           </div>
           <div className="flex items-center gap-1 px-3 py-2 overflow-x-auto scrollbar-none">
             {(["all", "solo", "duo", "squad", "lobby"] as const)
@@ -316,6 +322,7 @@ export default function ActiveOathsView({ oaths, loading = false, onProofSubmitt
               oath={selectedOath}
               onClose={() => setShowForfeitModal(false)}
               onForfeited={() => {
+                if(["dare","social_ransom"].includes(selectedOath.consequence_type)) setResults({target:selectedOath.id});
                 setShowForfeitModal(false);
                 setMobileShowDetail(false);
                 onProofSubmitted?.();
@@ -745,6 +752,10 @@ function OathCountdownCard({
         </div>
       )}
 
+      {oath.dare_text&&<p className="max-w-md mb-4 p-4 rounded-2xl bg-zinc-100 dark:bg-zinc-900 text-sm text-center [overflow-wrap:anywhere]">
+        <strong>Dare Pact · Set by @{oath.creator?.username || "creator"}</strong><br/>
+        If you miss, you agree to this dare: {oath.dare_text}
+      </p>}
       {/* Countdown or Pending Acceptance Banner */}
       {isPendingAcceptance ? (
         <div className="w-full max-w-md p-5 mb-6 bg-white dark:bg-zinc-900/60 text-center">
@@ -961,6 +972,9 @@ function OathCountdownCard({
           );
         }
 
+        if(currentMember?.status==="completed") {
+          return <button onClick={onOpenChat} className="px-5 py-3 bg-zinc-950 text-white dark:bg-white dark:text-black font-bold">Review teammate proof</button>
+        }
         const isExpired = timeState.isExpired;
         const isActionable = oath.status === "active" && !isExpired;
         const isPendingAcceptance = oath.status === "pending";
@@ -1288,7 +1302,7 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
                 <p className="italic text-zinc-800 dark:text-zinc-200 text-xs">&ldquo;{oath.social_ransom_message || "Saved confession message"}&rdquo;</p>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 italic pt-1">
-                You send the message yourself. Oath won’t send a text.
+                After forfeiting, share your confession from My oaths → Recent results. You confirm before sending.
               </p>
             </div>
           </div>
@@ -1307,7 +1321,7 @@ function ForfeitModal({ oath, onClose, onForfeited }: { oath: Oath; onClose: () 
           </div>
         ) : (
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
-            Forfeiting marks this oath as failed. {(oath.consequence_type==="rematch"||oath.consequence_type==="squad_duty")&&consequences[oath.consequence_type][2]} {oath.consequence_type === "public_shame" && "Your excuse will appear on the Wall of Shame."}
+            Forfeiting marks this oath as failed. {oath.dare_text&&"You’ll owe this dare: "+oath.dare_text} {(oath.consequence_type==="rematch"||oath.consequence_type==="squad_duty")&&consequences[oath.consequence_type][2]} {oath.consequence_type === "public_shame" && "Your excuse will appear on the Wall of Shame."}
           </p>
         )}
 
@@ -1820,7 +1834,7 @@ function ConsentModal({
                 Consequence: {consequenceLabel(oath.consequence_type)}
               </span>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Non-monetary accountability challenge. Submitting required daily proofs keeps your honor intact.
+                {oath.dare_text ? "If I miss, I agree to this dare: "+oath.dare_text : "No money at stake. Submit proof to keep your word."}
               </p>
             </div>
           )}

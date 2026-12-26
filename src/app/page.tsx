@@ -9,7 +9,7 @@ import CommunityView from "@/components/CommunityView";
 import ProfileView from "@/components/ProfileView";
 import LandingView from "@/components/LandingView";
 import WalletModal from "@/components/WalletModal";
-import NotificationsPanel from "@/components/NotificationsPanel";
+import NotificationsPanel, {useInbox} from "@/components/NotificationsPanel";
 import UsernameModal from "@/components/UsernameModal";
 import { showToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth-context";
@@ -31,7 +31,7 @@ export default function Home() {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [target, setTarget] = useState<{id:string;key:number}>();
 
   const { user, profile, wallet, loading, signOut, refreshWallet } = useAuth();
   const userId = user?.id;
@@ -44,35 +44,7 @@ export default function Home() {
   const { entries: honorEntries } = useWall("honor");
   const { transactions } = useTransactions();
 
-  useEffect(() => {
-    if (!userId || isMockMode()) {
-      setUnreadCount(0);
-      return;
-    }
-    const supabase = createClient();
-    const fetchUnread = async () => {
-      const { count } = await supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("status", "pending");
-      setUnreadCount(count ?? 0);
-    };
-    fetchUnread();
-
-    const channel = supabase
-      .channel(`notifs_badge:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        () => fetchUnread()
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId]);
+  const inbox=useInbox(userId,showNotifications);
 
   // Handle return from PayPal redirect
   useEffect(() => {
@@ -167,11 +139,11 @@ export default function Home() {
       <TopNav
         wallet={activeWallet}
         currentView={currentView}
-        onViewChange={(v) => setCurrentView(v as View)}
+        onViewChange={(v) => {setTarget(undefined);setCurrentView(v as View)}}
         username={activeProfile.username}
         onWalletClick={() => setShowWalletModal(true)}
         onNotificationsClick={() => setShowNotifications(true)}
-        unreadCount={unreadCount}
+        unreadCount={inbox.items.length}
       />
 
       {/* Penalty Box Global Alert */}
@@ -195,10 +167,12 @@ export default function Home() {
       <main className="workspace" id="main">
         {currentView === "active" && (
           <ActiveOathsView
+            key={target?.key}
+            initialOathId={target?.id}
             oaths={activeOaths}
             loading={oathsLoading}
             onProofSubmitted={() => { refreshOaths(); refreshWallet(); }}
-            onCreateClick={() => setCurrentView("create")}
+            onCreateClick={() => {setTarget(undefined);setCurrentView("create")}}
           />
         )}
         {currentView === "create" && (
@@ -242,6 +216,14 @@ export default function Home() {
       )}
       {showNotifications && (
         <NotificationsPanel
+          inbox={inbox}
+          onOpen={async id=>{
+            setShowNotifications(false);
+            if(!id){setShowWalletModal(true);return;}
+            await refreshOaths();
+            setTarget({id,key:Date.now()});
+            setCurrentView("active");
+          }}
           onClose={() => setShowNotifications(false)}
         />
       )}

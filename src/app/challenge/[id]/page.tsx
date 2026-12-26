@@ -247,7 +247,7 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
 
             {/* Rules */}
             <div className="p-4 bg-zinc-100 dark:bg-zinc-900/30 text-xs space-y-1.5 mb-6 text-zinc-700 dark:text-zinc-400">
-              {oath.stake_amount===0 ? <p>{oath.consequence_type==="rematch"?consequences.rematch[2]:oath.consequence_type==="public_shame"?consequences.public_shame[2]:"Each partner submits proof."}</p> : <><p>• <strong>Shared Accountability:</strong> Both partners lock equal individual stakes ({formatCurrency(oath.stake_amount, region)} each).</p>
+              {oath.stake_amount===0 ? <p>{oath.dare_text?"Dare Pact · If you miss, you agree to: "+oath.dare_text:oath.consequence_type==="rematch"?consequences.rematch[2]:oath.consequence_type==="public_shame"?consequences.public_shame[2]:"Each partner submits proof."}</p> : <><p>• <strong>Shared Accountability:</strong> Both partners lock equal individual stakes ({formatCurrency(oath.stake_amount, region)} each).</p>
               <p>• Both partners complete their own proofs. On success, each gets their own stake refunded—neither takes the other&apos;s money.</p></>}
             </div>
 

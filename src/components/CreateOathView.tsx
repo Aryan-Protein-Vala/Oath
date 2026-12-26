@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoField } from "./SocialRansom";
 import { useState, useEffect, useRef } from "react";
 import { createOath, searchUsersByUsername, isMockMode } from "@/lib/data-hooks";
 import {
@@ -10,7 +11,7 @@ import {
   Phone,
   Calendar,
   Shield,
-  Repeat2,
+  Repeat2, Dice5,
   CalendarClock,
   AlertCircle,
   Flame,
@@ -62,6 +63,9 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
   const [stakeAmount, setStakeAmount] = useState("");
   const [deadline, setDeadline] = useState("");
   const [cadence, setCadence] = useState<"daily" | "once">("daily");
+  const [dare, setDare] = useState("");
+  const [photo, setPhoto] = useState<string>();
+  const [processing, setProcessing] = useState(false);
   const [socialPhone, setSocialPhone] = useState("");
   const [socialMessage, setSocialMessage] = useState("");
   const [nomineeEmail, setNomineeEmail] = useState("");
@@ -215,7 +219,12 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
       showToast("Please provide the nominee @username or referee email.", "error");
       return;
     }
+    if (consequenceType === "dare" && !dare.trim()) {
+      showToast("Write the dare first.", "error");
+      return;
+    }
     if (consequenceType === "social_ransom") {
+      if (processing) { showToast("Wait for your photo to finish.", "error"); return; }
       const cleanPhone = socialPhone.replace(/\D/g, "");
       if (cleanPhone.length < 10) {
         showToast("Please enter a valid phone number with country/area code.", "error");
@@ -278,6 +287,8 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
       consequence_type: consequenceType,
       stake_amount: isFinancial ? stakeUsd : 0,
       nominee_email: verificationMethod==="nominee"?nomineeEmail:undefined,
+      dare_text: consequenceType==="dare" ? dare.trim() : undefined,
+      social_ransom_photo: consequenceType==="social_ransom" ? photo : undefined,
       social_ransom_phone: consequenceType==="social_ransom"?socialPhone:undefined,
       social_ransom_message: consequenceType==="social_ransom"?socialMessage:undefined,
       anti_charity_cause: consequenceType === "anti_charity" ? antiCharityCause : undefined,
@@ -790,7 +801,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
               <div className="grid gap-2 sm:grid-cols-2">
                 {choices[oathType].map(key=>{
                   const [label,sublabel,desc]=consequences[key]
-                  const Icon={fiat:DollarSign,social_ransom:Phone,anti_charity:Flame,public_shame:AlertCircle,rematch:Repeat2,squad_duty:CalendarClock}[key]
+                  const Icon={dare:Dice5,fiat:DollarSign,social_ransom:Phone,anti_charity:Flame,public_shame:AlertCircle,rematch:Repeat2,squad_duty:CalendarClock}[key]
                   return <TypeButton key={key} icon={<Icon/>} label={label} sublabel={sublabel}
                     isActive={consequenceType===key} onClick={()=>setConsequenceType(key)}
                     onInfo={()=>setInfoModal({title:label,desc})}/>
@@ -799,6 +810,15 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
               <p className="text-muted text-sm mt-3">{consequences[consequenceType][2]}</p>
             </div>
 
+            {consequenceType === "dare" && (
+              <label className="block space-y-2 text-sm font-bold">
+                <span>If I miss, I’ll…</span>
+                <textarea className="block w-full p-4 bg-white dark:bg-zinc-900" maxLength={200}
+                  value={dare} onChange={e=>setDare(e.target.value)} rows={3}
+                  placeholder="Change my username to @lost_to_a_treadmill for 24 hours." />
+                <span className="block text-xs text-muted">Keep it safe and voluntary. No automatic posts or profile changes. {dare.length}/200</span>
+              </label>
+            )}
             {(consequenceType === "social_ransom") && (
               <div className="p-4 bg-white dark:bg-zinc-950/50 space-y-4 fade-in">
                 <div className="flex items-center gap-2 mb-2">
@@ -821,6 +841,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                   className="w-full px-3 py-3 text-sm resize-none bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none"
                   rows={3}
                 />
+                <PhotoField photo={photo} onPhoto={setPhoto} busy={processing} onBusy={setProcessing} />
               </div>
             )}
 
@@ -984,7 +1005,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                       </>
                     ) : consequenceType === "social_ransom" ? (
                       <>
-                        {" "}or I send my confession to (
+                        {" "}or I send my confession{photo ? " and photo" : ""} to (
                         <span className="font-bold text-zinc-950 dark:text-zinc-50">{socialPhone || "saved contact"}</span>).
                       </>
                     ) : consequenceType === "anti_charity" ? (
@@ -992,6 +1013,8 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                         {" "}or I support (
                         <span className="font-bold text-red-600">{antiCharityCause || "the opposing cause"}</span>).
                       </>
+                    ) : consequenceType === "dare" ? (
+                      <span className="break-words"> or I agree to this dare: {dare.trim() || "…"}</span>
                     ) : consequenceType === "public_shame" ? (
                       <>
                         {" "}or my excuse goes on the Wall of Shame.

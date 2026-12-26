@@ -16,7 +16,7 @@ import { showToast } from "./Toast";
 import type { Oath } from "@/lib/types";
 
 interface ProofUploadModalProps {
-  oath: Oath;
+  oath: Pick<Oath, "id" | "oath_statement" | "verification_method">;
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -118,6 +118,7 @@ export default function ProofUploadModal({ oath, onClose, onSuccess }: ProofUplo
             <h3 id="proof-modal-title" className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100 tracking-tight">SUBMIT PROOF</h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5 truncate">
               {oath.oath_statement}
+              {oath.verification_method==="ai"&&<span className="block text-sm mt-2">Your assistant can see this evidence. Return to your chat for review after uploading.</span>}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close modal" className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-300 transition-colors shrink-0">
@@ -139,7 +140,7 @@ export default function ProofUploadModal({ oath, onClose, onSuccess }: ProofUplo
                 Proof Type
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
-                {(["photo", "screenshot", "video", "link", "text"] as ProofType[]).map((t) => (
+                {(["photo", "screenshot", "video", "link", "text"] as ProofType[]).filter(t=>oath.verification_method!=="ai"||!["video","link"].includes(t)).map((t) => (
                   <button
                     key={t}
                     onClick={() => { setProofType(t); setFile(null); setFilePreview(null); }}

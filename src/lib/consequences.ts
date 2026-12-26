@@ -8,7 +8,7 @@ export const consequences = {
   social_ransom: [
     "Social ransom",
     "Send a confession",
-    "You send the saved confession yourself. OATH never sends a text.",
+    "Miss the goal? Share your confession and optional photo from My oaths. You confirm the recipient and send.",
   ],
   anti_charity: [
     "Anti-charity",
@@ -19,6 +19,11 @@ export const consequences = {
     "Public shame",
     "Publish your result",
     "Your outcome appears on the public wall. On failure your excuse can appear too.",
+  ],
+  dare: [
+    "Dare Pact",
+    "Write a forfeit",
+    "You set the dare. Everyone sees it before joining. Whoever misses owes it, including you.",
   ],
   rematch: [
     "Rematch",
@@ -33,8 +38,8 @@ export const consequences = {
 } as const;
 export const choices: Record<OathType, (keyof typeof consequences)[]> = {
   solo: ["fiat", "social_ransom", "anti_charity", "public_shame"],
-  duo: ["fiat", "rematch", "public_shame"],
-  squad: ["fiat", "squad_duty", "public_shame"],
+  duo: ["fiat", "dare", "rematch", "public_shame"],
+  squad: ["fiat", "dare", "squad_duty", "public_shame"],
   lobby: ["fiat"],
 };
 export function consequenceLabel(value: ConsequenceType) {

@@ -68,6 +68,7 @@ const endings: Record<Penalty, string> = {
     "You send Mum “You were right.” Yourself. OATH won’t text her. She’ll want a screenshot.",
   anti_charity:
     "You owe a donation to the cause you picked against your better judgment. You send it yourself.",
+  dare: "You agreed to change your username to @cardio_was_a_rumour for a day. Time to update the résumé.",
   rematch:
     "You owe @sam a rematch. We notify you both. You two book round two. Wear a disguise.",
   squad_duty:

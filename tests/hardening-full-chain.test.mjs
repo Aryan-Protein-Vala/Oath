@@ -1053,3 +1053,113 @@ test("Seven, ten and one hundred players include the organizer and reserve one s
  assert.equal(await scalar(null,"min_players=max_players and max_players=$2 from oaths where id=$1",[id,size]),true)
  }
 })
+
+test("Dare Pact requires a named group and a free, agreed dare",async()=>{
+ await db.exec("update profiles set penalty_box_until=null,is_blocked=false");
+ const duo=(dare,stake=0)=>scalar(ids.alice,
+ "create_oath_with_stake('Race', now()+interval '1 day','duo','peer','dare',$1,p_opponent_id:=$2,p_dare:=$3)",[stake,ids.bob,dare]);
+ await assert.rejects(duo("  "),/Write a dare/);
+ await assert.rejects(duo("a".repeat(201)),/Write a dare/);
+ await assert.rejects(duo("Sing",1),/Invalid consequence/);
+ await assert.rejects(scalar(ids.alice,"create_oath_with_stake('Test',now()+interval '1 day','solo','solo_lonely','dare',p_dare:='Sing')"),/Invalid consequence/);
+ const id=await duo("  Sing the weather forecast  ");
+ const inbox=async user=>(await scalar(user,"my_oath_inbox()")).filter(n=>n.oath_id===id);
+ assert.equal((await inbox(ids.bob))[0].title,"Challenge invitation");
+ await scalar(ids.bob,"accept_duo_challenge($1)",[id]);
+ assert.deepEqual(await inbox(ids.bob),[]);
+ await scalar(ids.bob,"forfeit_oath($1)",[id]);
+ assert.equal((await inbox(ids.alice))[0].title,"Dare due");
+ assert.equal((await scalar(ids.bob,"my_oath_results($1)",[id]))[0].dare_text,"Sing the weather forecast");
+ assert.deepEqual(await scalar(ids.charlie,"my_oath_results($1)",[id]),[]);
+ const team=await scalar(ids.alice,"create_oath_with_stake('Squat',now()+interval '1 day','squad','quorum','dare',0,3,3,p_opponent_ids:=array[$1,$2]::uuid[],p_dare:='Sing',p_group_mode:='weakest_link')",[ids.bob,ids.charlie]);
+ await db.exec("set role authenticated");
+ try{
+   assert.equal(await scalar(ids.bob,"dare_text from oaths where id=$1",[team]),"Sing");
+   assert.equal(await scalar(null,"count(*)::int from oaths where id=$1",[team]),0);
+ }finally{await db.exec("reset role")}
+ for(const user of [ids.bob,ids.charlie]) await scalar(user,"join_squad($1,0)",[team]);
+ await scalar(ids.charlie,"forfeit_oath($1)",[team]);
+ const result=(await scalar(ids.alice,"my_oath_results($1)",[team]))[0];
+ assert.equal(result.disposition,"refund");
+ assert.equal(result.failed_users.length,1);
+});
+
+test("Social Ransom is private to the owner even with a nominee",async()=>{
+ await db.exec("update profiles set penalty_box_until=null,is_blocked=false");
+ const photo="data:image/jpeg;base64,/9j/2Q==";
+ const create=img=>scalar(ids.alice,"create_oath_with_stake('Walk',now()+interval '1 day','solo','nominee','social_ransom',p_nominee_email:='@bob_user',p_social_phone:='1234567890',p_social_msg:='I missed it',p_social_photo:=$1)",[img]);
+ await assert.rejects(create('data:image/svg+xml;base64,abc'),/JPEG/);
+ await assert.rejects(create(photo+'A'.repeat(800000)),/JPEG/);
+ const id=await create(photo);
+ await db.exec("set role authenticated");
+ try{
+ const read=user=>scalar(user,"social_ransom_photo from oath_private_details where oath_id=$1",[id]);
+ assert.equal(await read(ids.alice),photo);
+ assert.equal(await scalar(ids.bob,"count(*)::int from oath_private_details where oath_id=$1",[id]),0);
+ await scalar(ids.alice,"forfeit_oath($1)",[id]);
+ assert.equal((await scalar(ids.alice,"my_oath_results($1)",[id]))[0].has_photo,true);
+ assert.deepEqual(await scalar(ids.bob,"my_oath_results($1)",[id]),[]);
+ assert.match((await scalar(ids.alice,"my_oath_inbox()")).find(n=>n.oath_id===id).title,/Confession due/);
+ }finally{await db.exec("reset role")}
+});
+
+test("MCP scopes, AI review, recurring windows, group creation and revocation", async () => {
+ await db.exec("update profiles set penalty_box_until=null,is_blocked=false");
+ const resource="https://oath.test/api/mcp";
+ for(const token of ["alice","bob"])await db.query(
+ "insert into mcp_connections (owner_id,client_id,redirect_uri,challenge,access_hash,resource) values ($1,'client','callback','challenge',$2,$3)",[ids[token],token,resource]);
+ const call=(action,args={},token='alice',aud=resource)=>scalar(null,'oath_mcp($1,$2,$3,$4)',[token,aud,action,JSON.stringify(args)]);
+ await assert.rejects(call('clock',{},'alice','wrong'),/Reconnect/);
+ await db.exec("set role authenticated");
+ try{
+  await assert.rejects(call("clock"),/permission denied/);
+  await assert.rejects(asUser(ids.alice,"select * from mcp_connections"),/permission denied/);
+ }finally{await db.exec("reset role")}
+ const now=Date.parse((await call('clock')).server_time);
+ const date=min=>new Date(now+min*60000).toISOString();
+ const base={confirmed:true,request_id:"test-ai-01",goal:"Show the paper star",mode:"solo",timezone:"Asia/Kolkata",opens_at:date(-2),closes_at:date(45),days:1,consequence:"anti_charity",cause:"Test pledge"};
+ await assert.rejects(call("create",{...base,confirmed:false}),/Confirm/);
+ await assert.rejects(call("create",{...base,consequence:"fiat"}),/consequence/);
+ const {oath_id}=await call("create",base);
+ assert.equal((await call("create",base)).oath_id,oath_id);
+ await assert.rejects(call("create",{...base,goal:"Different"}),/already used/);
+ assert.ok((await call("list")).oaths.some(o=>o.id===oath_id));
+ assert.ok(!(await call("list",{},"bob")).oaths.some(o=>o.id===oath_id));
+ const proof={oath_id,text:"Folded a five-pointed star"};
+ await assert.rejects(call("submit",proof,"bob"));
+ const {proof_id}=await call("submit",proof);
+ await assert.rejects(scalar(ids.alice,"pass_today_work($1,null,$2)",[oath_id,proof_id]),/Connected judge/);
+ const judgement={oath_id,proof_id,decision:"more",reason:"Need to see the actual star"};
+ await assert.rejects(call("judge",judgement),/Inspect/);
+ assert.equal((await call("evidence",{oath_id})).text,proof.text);
+ await call("inspected",{oath_id,proof_id});
+ assert.equal((await call("judge",judgement)).status,"needs_more_proof");
+ const path=(await call("upload",{oath_id})).prefix+"star.jpg";
+ await db.query("insert into storage.objects(bucket_id,name) values('oath-proofs',$1)",[path]);
+ const second=await call("submit",{oath_id,photo_path:path});
+ assert.equal((await call("evidence",{oath_id})).photo_path,path);
+ await call("inspected",{oath_id,proof_id:second.proof_id});
+ await assert.rejects(call("judge",judgement),/Inspect/);
+ const final={oath_id,proof_id:second.proof_id,decision:"approve",reason:"A paper star is visible"};
+ await call("judge",final);
+ await assert.rejects(call("judge",final));
+ assert.equal((await call("history")).find(o=>o.id===oath_id).disposition,"completed");
+ const future=await call("create",{...base,request_id:"test-ai-02",opens_at:date(20)});
+ await assert.rejects(call("submit",{...proof,oath_id:future.oath_id}),/Outside proof window/);
+ await db.query("update oaths set daily_deadline=now()-interval '1 minute',deadline=now()-interval '1 minute' where id=$1",[future.oath_id]);
+ await assert.rejects(call("submit",{...proof,oath_id:future.oath_id}),/deadline/);
+ const daily=await call("create",{...base,request_id:"test-ai-03",timezone:"UTC",opens_at:new Date(now).toISOString().slice(0,10)+"T00:00:00Z",closes_at:new Date(now).toISOString().slice(0,10)+"T23:59:59.999Z",days:3});
+ const d=await call("submit",{...proof,oath_id:daily.oath_id});
+ const attempt={oath_id:daily.oath_id,proof_id:d.proof_id};
+ await call("inspected",attempt);
+ await call("judge",{...final,...attempt});
+ const updated=(await call("list")).oaths.find(o=>o.id===daily.oath_id);
+ assert.equal(updated.current_day,2);
+ assert.equal(Date.parse(updated.daily_deadline)-Date.parse(daily.first_deadline),86400000);
+ await assert.rejects(call("submit",{...proof,oath_id:daily.oath_id}));
+ const group=await call("create",{...base,request_id:"test-duo",mode:"duo",players:["@bob_user"],consequence:"dare",dare:"Sing the news"});
+ assert.ok((await call("list",{},"bob")).oaths.some(o=>o.id===group.oath_id));
+ await assert.rejects(call("submit",{...proof,oath_id:group.oath_id}));
+ await db.exec("delete from mcp_connections");
+ await assert.rejects(call("wallet"),/Reconnect/);
+});

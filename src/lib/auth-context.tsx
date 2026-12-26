@@ -33,7 +33,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, username: string) => Promise<{ error: string | null; confirmationRequired?: boolean }>;
-  signInWithGoogle: () => Promise<{ error: string | null }>;
+  signInWithGoogle: (next?: string) => Promise<{ error: string | null }>;
   enterDemo: () => { error: string | null };
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -166,12 +166,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: error?.message ?? null, confirmationRequired: !error && !data.session };
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (next = "/") => {
     if (!supabase) return { error: "Account sign-in is unavailable until Supabase is configured." };
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined,
+        redirectTo: typeof window !== "undefined" ? `${window.location.origin}/auth/callback${next.startsWith("/connect") ? "?next="+encodeURIComponent(next) : ""}` : undefined,
       },
     });
     return { error: error?.message ?? null };

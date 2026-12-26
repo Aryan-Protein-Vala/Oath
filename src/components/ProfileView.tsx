@@ -222,6 +222,7 @@ export default function ProfileView({ profile, wallet, transactions, onSignOut }
 
         {/* Support & Sign Out */}
         <div className="p-4 mt-auto space-y-2">
+          <Link href="/connect" className="block text-center py-3 text-sm font-bold">Connected assistants</Link>
           <Link
             href="/contact"
             className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-zinc-900 dark:text-zinc-200 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 transition-colors"

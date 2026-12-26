@@ -17,6 +17,10 @@ import {
 } from "./mock-data";
 import { useAuth, ADMIN_MOCK_USER, getInitialMockWallet, isDemoSession } from "./auth-context";
 
+export const demoLosses: Oath[] = [];
+function rememberDemoLoss(oath: Oath) {
+  demoLosses.unshift(oath);
+}
 export function isMockMode(): boolean {
   // A production misconfiguration must fail visibly, never turn a real-money
   // deployment into a browser-local demo ledger.
@@ -273,7 +277,10 @@ export function useOaths() {
           if (o.status !== "active" && o.status !== "pending" && o.status !== "disputed") return false;
           if (o.oath_type === "duo" || o.oath_type === "squad" || o.oath_type === "lobby") {
             const myMember = o.members?.find((m) => m.user_id === userId);
-            if (myMember && (myMember.status === "failed" || myMember.status === "completed" || myMember.status === "eliminated")) {
+            if (myMember?.status === "completed") {
+              return o.proofs?.some(p => p.status === "pending_review" && p.submitted_by !== userId) ?? false;
+            }
+            if (myMember && (myMember.status === "failed" || myMember.status === "eliminated")) {
               return false;
             }
           }
@@ -626,6 +633,8 @@ export async function createOath(data: {
   verification_method: VerificationMethod;
   consequence_type: ConsequenceType;
   stake_amount: number;
+  dare_text?: string;
+  social_ransom_photo?: string;
   social_ransom_phone?: string;
   social_ransom_message?: string;
   nominee_email?: string;
@@ -687,6 +696,8 @@ export async function createOath(data: {
       verification_method: data.verification_method,
       consequence_type: data.consequence_type,
       stake_amount: isFinancial ? validStake : 0,
+      dare_text: data.dare_text,
+      social_ransom_photo: data.social_ransom_photo,
       social_ransom_phone: data.social_ransom_phone,
       social_ransom_message: data.social_ransom_message,
       anti_charity_cause: data.anti_charity_cause,
@@ -792,6 +803,8 @@ export async function createOath(data: {
     p_verification_method: data.verification_method,
     p_consequence_type: data.consequence_type,
     p_stake_amount: isFinancial ? validStake : 0,
+    p_dare: data.dare_text ?? null,
+    p_social_photo: data.social_ransom_photo ?? null,
     p_social_phone: data.social_ransom_phone ?? null,
     p_social_msg: data.social_ransom_message ?? null,
     p_nominee_email: data.nominee_email ?? null,
@@ -1625,6 +1638,9 @@ export async function forfeitOath(oathId: string, excuse?: string) {
     };
     setMockWallet(updatedWallet);
 
+    if (["dare","social_ransom"].includes(oath.consequence_type)) {
+      rememberDemoLoss(oath);
+    }
     // Remove forfeited oath from active mock oaths so it immediately disappears from Active Oaths
     const updatedOaths = oaths.filter((o) => o.id !== oathId);
     setMockOaths(updatedOaths);
