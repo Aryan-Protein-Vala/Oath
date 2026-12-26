@@ -174,7 +174,7 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
             <ArrowLeft className="w-3.5 h-3.5" /> Back
           </Link>
           <span className="px-2.5 py-1 text-xs font-extrabold bg-red-50 dark:bg-red-950/20 text-red-600">
-            Sandbox challenge
+            {isDemoSession() ? "Demo challenge" : "Duo challenge"}
           </span>
         </div>
 

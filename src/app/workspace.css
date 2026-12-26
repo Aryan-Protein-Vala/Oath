@@ -530,6 +530,7 @@
 }
 .community [role="tablist"] {
   align-self: start;
+  flex-shrink: 0;
   padding: 4px;
   border-radius: 40px;
   background: var(--surface);
@@ -537,6 +538,12 @@
   margin-bottom: 18px;
 }
 .community [role="tab"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  text-align: center;
+  line-height: 1.2;
   padding: 0 18px;
   font-size: 14px;
   border-radius: 40px;

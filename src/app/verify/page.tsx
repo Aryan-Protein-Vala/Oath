@@ -109,10 +109,12 @@ function VerifyContent() {
     const isPenalty = verdict === "penalty";
     const confirmed = await confirmAction({
       title: isPenalty ? "Confirm Oath Failure Verdict" : "Confirm Oath Completion",
-      message: isPenalty
+      message: oath.stake_amount <= 0
+        ? "This decision is final. No money is at stake."
+        : isPenalty
         ? `Are you sure you want to fail this oath? The swearer's locked stake of ${formatCurrency(oath.stake_amount, region)} will be forfeited.`
-        : `Are you sure you want to approve this oath as completed? The swearer's locked stake will be safely returned to them.`,
-      confirmLabel: isPenalty ? "Confirm Failure (Slash Stake)" : "Approve Oath (Release Escrow)",
+        : `Are you sure you want to approve this oath as completed? Their locked stake will return to their wallet.`,
+      confirmLabel: isPenalty ? "Confirm failure" : "Confirm success",
       cancelLabel: "Review Again",
       variant: isPenalty ? "danger" : "default",
       dangerWarning: isPenalty ? "This decision is final and will penalize the swearer." : undefined,
@@ -190,7 +192,9 @@ function VerifyContent() {
             {verdict === "success" ? "SUCCESS VERIFIED" : "FAILURE VERIFIED"}
           </h1>
           <p className="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-6 leading-relaxed">
-            {verdict === "success"
+            {oath.stake_amount <= 0
+              ? (verdict === "success" ? "Oath kept." : "Oath broken.")
+              : verdict === "success"
               ? `The oath has been marked complete. The locked stake of ${formatCurrency(oath.stake_amount, region)} has been released.`
               : `The oath has been marked failed. The locked stake of ${formatCurrency(oath.stake_amount, region)} has been forfeited.`}
           </p>
@@ -252,7 +256,7 @@ function VerifyContent() {
             <span>Sworn by @{oath.creator?.username ?? "OATH member"}</span>
             <span>·</span>
             <span className="font-extrabold text-red-600 dark:text-red-500 stake-number">
-              {formatCurrency(oath.stake_amount, region)} virtual stake
+              {oath.stake_amount > 0 ? formatCurrency(oath.stake_amount, region) + " at stake" : "No money at stake"}
             </span>
           </div>
         </div>
@@ -314,7 +318,7 @@ function VerifyContent() {
             <div>
               <p className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100">Verify Success</p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                They proved completion. Record a success and settle the virtual stake now.
+                The proof meets the goal.
               </p>
             </div>
           </button>
@@ -337,7 +341,7 @@ function VerifyContent() {
             <div>
               <p className="text-sm font-extrabold text-red-600 dark:text-red-400">Enforce Penalty</p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                They did not complete it. Record failure and settle the virtual stake now.
+                The proof falls short of the goal.
               </p>
             </div>
           </button>
@@ -359,7 +363,7 @@ function VerifyContent() {
 
         {error && <p role="alert" className="mb-4 bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/20 dark:text-red-300">{error}</p>}
 
-        {/* Submission immediately records the selected verdict and settles the sandbox ledger. */}
+        {/* Submission immediately records the selected verdict and settles any locked stake. */}
         <button
           type="button"
           onClick={handleSubmit}
@@ -377,9 +381,9 @@ function VerifyContent() {
               <Loader2 className="w-4 h-4 animate-spin" /> Submitting Verdict...
             </span>
           ) : verdict === "penalty" ? (
-            "Record Failure & Settle Virtual Stake"
+            oath.stake_amount > 0 ? "Confirm failure & forfeit stake" : "Confirm failure"
           ) : (
-            "Record Success & Settle Virtual Stake"
+            oath.stake_amount > 0 ? "Confirm success & return stake" : "Confirm success"
           )}
         </button>
 
@@ -389,7 +393,7 @@ function VerifyContent() {
           <span className="text-xs">
             {isDemoSession()
               ? "Selecting the button records an irreversible verdict in demo mode."
-              : "Selecting the button records an irreversible verdict and settles the locked escrow stake."}
+              : "Once confirmed, the verdict is final."}
           </span>
         </div>
       </div>

@@ -1393,7 +1393,7 @@ export async function createDuoChallenge(data: {
   if (isMockMode()) {
     const currentWallet = getInitialMockWallet();
     if (currentWallet.balance < data.stake_amount) {
-      return { error: "Insufficient virtual balance for this challenge." };
+      return { error: "Your available balance is too low for this challenge." };
     }
 
     const newOath: Oath = {

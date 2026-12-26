@@ -582,7 +582,7 @@ function TxRow({ tx, region }: { tx: Transaction; region: Region }) {
           {TX_ICON[tx.type] ?? <DollarSign className="w-3 h-3 text-zinc-500" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-zinc-900 dark:text-zinc-300 font-bold leading-tight truncate">{tx.description}</p>
+          <p className="text-xs text-zinc-900 dark:text-zinc-300 font-bold leading-tight truncate">{tx.type === "escrow_release" && tx.oath_id ? "Stake returned" : tx.description}</p>
           <p className="text-xs text-zinc-500 mt-0.5">{formatRelativeTime(tx.created_at)}</p>
         </div>
       </div>

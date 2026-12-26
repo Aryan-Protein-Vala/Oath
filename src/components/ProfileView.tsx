@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
   TrendingDown,
-  DollarSign,
+  Wallet as WalletIcon,
   LogOut,
   AlertTriangle,
   Edit2,
@@ -19,6 +19,8 @@ import { useTheme } from "next-themes";
 import { formatCurrency as utilsFormatCurrency, formatCurrencyPrecise as utilsFormatCurrencyPrecise, formatRelativeTime } from "@/lib/utils";
 import type { Profile, Wallet, Transaction } from "@/lib/types";
 import { useRegion, type Region } from "@/lib/region-context";
+import { isMockMode } from "@/lib/data-hooks";
+import { createClient } from "@/lib/supabase/client";
 import UsernameModal from "./UsernameModal";
 
 interface ProfileViewProps {
@@ -165,15 +167,15 @@ export default function ProfileView({ profile, wallet, transactions, onSignOut }
 
         {/* Money stats */}
         <div className="p-4 space-y-3">
-          <MoneyRow label="Virtual Staked" value={profile.total_staked} region={region} />
-          <MoneyRow label="Virtual Won" value={profile.total_won} positive region={region} />
-          <MoneyRow label="Virtual Lost" value={profile.total_lost} negative region={region} />
+          <MoneyRow label="Total staked" value={profile.total_staked} region={region} />
+          <ReturnedStakes key={wallet.id} walletId={wallet.id} transactions={transactions} region={region} />
+          <MoneyRow label="Stakes forfeited" value={profile.total_lost} negative region={region} />
         </div>
 
         {/* Wallet summary */}
         <div className="p-4 space-y-2">
           <p className="text-xs font-bold text-zinc-500 mb-2">
-            Sandbox Wallet
+            {isMockMode() ? "Demo wallet · No real money" : "Your wallet · Where excuses get expensive"}
           </p>
           <div className="flex justify-between items-center">
             <span className="text-xs text-zinc-500 font-bold">Available</span>
@@ -188,7 +190,7 @@ export default function ProfileView({ profile, wallet, transactions, onSignOut }
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-xs text-zinc-500 font-bold">Virtual In</span>
+            <span className="text-xs text-zinc-500 font-bold">Total deposited</span>
             <span className="text-sm font-bold text-zinc-600 dark:text-zinc-400 stake-number">
               {utilsFormatCurrencyPrecise(wallet.total_deposited, region)}
             </span>
@@ -245,10 +247,10 @@ export default function ProfileView({ profile, wallet, transactions, onSignOut }
       <div className="flex-1 min-h-0 flex flex-col sm:overflow-hidden bg-white dark:bg-transparent">
         <div className="px-5 py-4 bg-zinc-100 dark:bg-zinc-900/40">
           <h3 className="text-base font-extrabold tracking-tight text-zinc-950 dark:text-zinc-100">
-            SANDBOX ACTIVITY
+            {isMockMode() ? "Demo transactions" : "Transaction history"}
           </h3>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 font-bold">
-            Virtual balance changes only; no cash is collected or paid out.
+            The Reaper keeps receipts. Up to 30 recent transactions.
           </p>
         </div>
 
@@ -300,6 +302,52 @@ function StatCell({
   );
 }
 
+// The visible history is capped at 30. Sum oath releases independently, excluding
+// withdrawal reversals, which also use the escrow_release transaction type.
+function ReturnedStakes({ walletId, transactions, region }: {
+  walletId: string;
+  transactions: Transaction[];
+  region: Region;
+}) {
+  const [total, setTotal] = useState<number | null>(null);
+  const demo = isMockMode();
+  useEffect(() => {
+    if (demo) return;
+    const controller = new AbortController();
+    async function load() {
+      const db = createClient();
+      let cents = 0;
+      let cursor = "";
+      const pageSize = 500;
+      while (!controller.signal.aborted) {
+        let query = db.from("transactions").select("id,amount")
+          .eq("wallet_id", walletId).eq("type", "escrow_release")
+          .eq("status", "completed").not("oath_id", "is", null)
+          .is("refund_of", null).order("id").limit(pageSize);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query.abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (error || !data) {
+          setTotal(null);
+          return;
+        }
+        for (const row of data) cents += Math.round(Number(row.amount) * 100);
+        if (data.length < pageSize) {
+          setTotal(cents / 100);
+          return;
+        }
+        cursor = data[data.length - 1].id;
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [walletId, transactions, demo]);
+  const amount = demo
+    ? transactions.reduce((sum, tx) => tx.type === "escrow_release" && tx.oath_id ? sum + tx.amount : sum, 0)
+    : total;
+  return <MoneyRow label="Stakes returned" value={amount} positive region={region} />;
+}
+
 function MoneyRow({
   label,
   value,
@@ -308,7 +356,7 @@ function MoneyRow({
   region,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   positive?: boolean;
   negative?: boolean;
   region: Region;
@@ -318,7 +366,7 @@ function MoneyRow({
       <div className="flex items-center gap-1.5">
         {positive && <TrendingUp className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400" />}
         {negative && <TrendingDown className="w-3.5 h-3.5 text-red-600" />}
-        {!positive && !negative && <DollarSign className="w-3.5 h-3.5 text-zinc-500" />}
+        {!positive && !negative && <WalletIcon className="w-3.5 h-3.5 text-zinc-500" />}
         <span className="text-xs text-zinc-600 dark:text-zinc-400 font-bold">{label}</span>
       </div>
       <span
@@ -326,7 +374,7 @@ function MoneyRow({
           positive ? "text-zinc-950 dark:text-zinc-300" : negative ? "text-red-600" : "text-zinc-700 dark:text-zinc-400"
         }`}
       >
-        {utilsFormatCurrency(value, region)}
+        {value === null ? "—" : utilsFormatCurrency(value, region)}
       </span>
     </div>
   );
@@ -345,8 +393,8 @@ const TX_COLORS: Record<string, string> = {
 const TX_PREFIX: Record<string, string> = {
   deposit: "+",
   withdrawal: "-",
-  escrow_lock: "⊂",
-  escrow_release: "⊃",
+  escrow_lock: "",
+  escrow_release: "",
   penalty: "-",
   reward: "+",
   house_cut: "-",
@@ -362,7 +410,7 @@ function LedgerRow({ tx, index, region }: { tx: Transaction; index: number; regi
         <p className="text-xs text-zinc-900 dark:text-zinc-300 font-bold truncate">{tx.description}</p>
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-xs text-zinc-500 font-bold">
-            {tx.type === "house_cut" ? "platform fee" : tx.type.replace(/_/g, " ")}
+            {tx.type === "house_cut" ? "platform fee" : tx.type === "escrow_lock" ? "stake locked" : tx.type === "escrow_release" && tx.oath_id ? "stake returned" : tx.type.replace(/_/g, " ")}
           </span>
           <span className="text-zinc-400">·</span>
           <span className="text-xs text-zinc-500">

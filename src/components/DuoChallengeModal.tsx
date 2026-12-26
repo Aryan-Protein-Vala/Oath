@@ -72,7 +72,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
       return;
     }
     if (isOverBudget) {
-      showToast("Insufficient virtual balance.", "error");
+      showToast("Your available balance is too low.", "error");
       return;
     }
 
@@ -128,7 +128,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
         showToast(error, "error");
         return;
       }
-      showToast("Invitation cancelled; your virtual stake was returned.", "success");
+      showToast("Invitation cancelled. Your stake is back in your wallet.", "success");
       onSuccess();
       onClose();
     } catch (error) {
@@ -199,7 +199,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 bg-zinc-50 dark:bg-zinc-950/50">
                 <label className="text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 block font-bold">
-                  Each virtual stake
+                  Each stake
                 </label>
                 <div className="flex items-center gap-1.5">
                   <span className="text-zinc-500 dark:text-zinc-400 font-extrabold text-lg">{region === "in" ? "₹" : "$"}</span>
@@ -275,7 +275,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
               <CheckCircle className="w-10 h-10 text-emerald-500 mb-3" />
               <h3 className="text-base font-extrabold text-zinc-950 dark:text-zinc-100">Challenge Created</h3>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                Your virtual stake is already locked. The other player must accept and lock an equal stake before the deadline.
+                Your stake is already locked. The other player must accept and lock an equal stake before the deadline.
               </p>
             </div>
 
@@ -291,7 +291,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
             </div>
 
             <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-1">
-              <p><VectorArrow size={15} className="inline"/> Your virtual stake was locked when the challenge was created.</p>
+              <p><VectorArrow size={15} className="inline"/> Your stake was locked when the challenge was created.</p>
               <p><VectorArrow size={15} className="inline"/> Acceptance closes at the oath deadline; cancel below to return your stake.</p>
               <p><VectorArrow size={15} className="inline"/> Only the invited opponent can verify completion.</p>
             </div>

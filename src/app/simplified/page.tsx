@@ -1,5 +1,6 @@
 "use client";
 
+import { wallOutcome } from "@/lib/utils";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -687,7 +688,7 @@ export default function SimplifiedPage() {
                   <div key={e.id} className="p-4 bg-red-50 dark:bg-red-950/20 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-extrabold text-red-700 dark:text-red-400">@{e.username}</span>
-                      <span className="text-zinc-500">Lost {formatCurrency(e.stake_amount, "global")}</span>
+                      <span className="text-zinc-500">{wallOutcome(e.stake_amount, true, "global")}</span>
                     </div>
                     <p className="text-sm font-bold">&ldquo;{e.oath_statement}&rdquo;</p>
                     {e.excuse && (
@@ -706,7 +707,7 @@ export default function SimplifiedPage() {
                   <div key={e.id} className="p-4 bg-emerald-50 dark:bg-emerald-950/20 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-extrabold text-emerald-700 dark:text-emerald-400">@{e.username}</span>
-                      <span className="text-zinc-500">Saved {formatCurrency(e.stake_amount, "global")}</span>
+                      <span className="text-zinc-500">{wallOutcome(e.stake_amount, false, "global")}</span>
                     </div>
                     <p className="text-sm font-bold">&ldquo;{e.oath_statement}&rdquo;</p>
                   </div>

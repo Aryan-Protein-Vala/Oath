@@ -973,7 +973,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     </p>
                     {isMockMode() && (
                       <span className="text-xs font-extrabold px-1.5 py-0.5 bg-amber-400 text-zinc-950">
-                        Sandbox Demo
+                        Demo · No real money
                       </span>
                     )}
                   </div>

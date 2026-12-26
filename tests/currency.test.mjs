@@ -52,3 +52,15 @@ test("Withdraw all retains paise and maps back to the original ledger balance", 
     }
   }
 });
+
+test("Wall results distinguish returned stakes from nonfinancial outcomes", async () => {
+  const { wallOutcome } = await currency(90);
+  for (const region of ["in", "global"]) {
+    assert.equal(wallOutcome(0, false, region), "Oath kept");
+    assert.equal(wallOutcome(0, true, region), "Oath broken");
+  }
+  assert.equal(wallOutcome(5.56, false, "in"), "₹500.40 returned");
+  assert.equal(wallOutcome(5.56, true, "in"), "₹500.40 forfeited");
+  assert.equal(wallOutcome(5.56, false, "global"), "$5.56 returned");
+  assert.equal(wallOutcome(5.56, true, "global"), "$5.56 forfeited");
+});

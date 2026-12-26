@@ -16,6 +16,11 @@ if (
 type Region = "global" | "in";
 const cents = (amount: number) => Math.round(amount * 100);
 
+export function wallOutcome(amount: number, failed: boolean, region: Region) {
+  if (!(amount > 0)) return failed ? "Oath broken" : "Oath kept";
+  return formatCurrency(amount, region) + (failed ? " forfeited" : " returned");
+}
+
 export function parseMoney(input: string): number {
   return /^(?:[0-9]+(?:[.][0-9]{0,2})?|[.][0-9]{1,2})$/.test(input) &&
     Number.isSafeInteger(cents(Number(input)))

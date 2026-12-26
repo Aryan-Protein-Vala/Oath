@@ -40,7 +40,7 @@ export default function CommunityView({ lobbiesProps, shameEntries, honorEntries
               role="tab"
               aria-selected={isActive}
               onClick={() => setSubTab(t.id)}
-              className={`flex-1 min-h-[44px] px-1 lg:px-5 whitespace-nowrap text-xs font-extrabold transition-all ${
+              className={`min-h-[44px] whitespace-nowrap text-xs font-extrabold transition-all ${
                 isActive
                 ? t.accent
                 ? "bg-red-600 text-white dark:bg-red-950/40 dark:text-red-400"

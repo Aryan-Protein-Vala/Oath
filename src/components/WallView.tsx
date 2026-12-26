@@ -4,13 +4,11 @@ import { useState } from "react";
 import {
   Skull,
   Trophy,
-  DollarSign,
-  Ban,
   AlertTriangle,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { formatCurrency, formatRelativeTime } from "@/lib/utils";
+import { wallOutcome, formatRelativeTime } from "@/lib/utils";
 import type { WallEntry } from "@/lib/types";
 import { useRegion } from "@/lib/region-context";
 
@@ -149,31 +147,13 @@ function WallEntryCard({
           )}
         </div>
 
-        {/* Right — stake amount */}
-        <div className="flex flex-col items-end shrink-0 pl-2">
-          <div className="flex items-center gap-1">
-            {isShame ? (
-              <Ban className="w-3.5 h-3.5 text-red-600" />
-            ) : (
-              <DollarSign className="w-3.5 h-3.5 text-zinc-500" />
-            )}
-            <span
-              className={`text-base sm:text-lg font-extrabold stake-number tracking-tight ${
-                isShame ? "text-red-600 dark:text-red-500" : "text-zinc-950 dark:text-zinc-200"
-              }`}
-            >
-              {isShame ? "-" : "+"}
-              {formatCurrency(entry.stake_amount, region)}
-            </span>
-          </div>
-          <span
-            className={`text-xs font-bold mt-0.5 ${
-              isShame ? "text-red-700 dark:text-red-400" : "text-zinc-500"
-            }`}
-          >
-            {isShame ? "LOST" : "EARNED"}
-          </span>
-        </div>
+        <span
+          className={`max-w-[40%] text-right text-sm font-bold stake-number [overflow-wrap:anywhere] ${
+            isShame ? "text-red-700 dark:text-red-400" : "text-zinc-950 dark:text-zinc-200"
+          }`}
+        >
+          {wallOutcome(entry.stake_amount, isShame, region)}
+        </span>
       </div>
     </div>
   );
