@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "oath": {
+      "type": "streamable-http",
+      "url": "https://www.myoath.live/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://www.myoath.live/connect",
+            "tokenUrl": "https://www.myoath.live/api/connect/token",
+            "registrationUrl": "https://www.myoath.live/api/connect/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

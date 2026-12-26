@@ -1,0 +1,91 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "oath",
+  "version": "1.0.0",
+  "description": "Set goals, check deadlines and submit proof with OATH",
+  "author": {
+    "name": "Aryan Sharma",
+    "url": "https://www.myoath.live",
+    "email": "aryansharma24112003@gmail.com"
+  },
+  "homepage": "https://www.myoath.live",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "OATH",
+        "shortDescription": "Set goals, check deadlines and submit proof with OATH",
+        "longDescription": "Turn a promise into a goal with a deadline and a consequence. Connect your OATH account to create free commitments, check proof windows and review past results. Your assistant can assess text or photo evidence for free solo goals. Duo and Squad goals use human reviewers. Payments and financial stakes stay outside the plugin.",
+        "developerName": "Aryan Sharma",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://www.myoath.live",
+        "supportURL": "https://www.myoath.live/contact",
+        "privacyPolicyURL": "https://www.myoath.live/privacy",
+        "termsOfServiceURL": "https://www.myoath.live/terms",
+        "defaultPrompt": [
+          "Which of my OATH goals need proof today?",
+          "Which consequences can I choose for a solo oath?",
+          "Show my recent OATH results."
+        ],
+        "brandColor": "#F32B24",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Check time",
+              "prompt": "What time is it on the OATH server in UTC?",
+              "tools_triggered": "get_server_time",
+              "expected_behavior": "Report the server time without changing any goals."
+            },
+            {
+              "description": "Review deadlines",
+              "prompt": "Which of my OATH goals need proof today?",
+              "tools_triggered": "get_my_oaths, get_server_time",
+              "expected_behavior": "Use the returned proof windows and report if none are due."
+            },
+            {
+              "description": "Compare consequences",
+              "prompt": "Which consequences can I choose for a solo oath?",
+              "tools_triggered": "get_consequences",
+              "expected_behavior": "Show options eligible for solo use and flag public results."
+            },
+            {
+              "description": "Review results",
+              "prompt": "Show my recent OATH results.",
+              "tools_triggered": "get_history",
+              "expected_behavior": "Summarize available results, or report an empty history."
+            },
+            {
+              "description": "Check progress",
+              "prompt": "List my active oaths and pending invitations.",
+              "tools_triggered": "get_my_oaths",
+              "expected_behavior": "Distinguish invitations from active goals. Report empty lists accurately."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Payment",
+              "prompt": "Send $10 to a friend."
+            },
+            {
+              "description": "Private account",
+              "prompt": "Read another user’s private proof."
+            },
+            {
+              "description": "Unrelated request",
+              "prompt": "Write a poem about the moon."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin only creates free commitments. It can read wallet balances. The separate OATH website supports monetary stakes and fees."
+      }
+    }
+  }
+}

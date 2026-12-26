@@ -14,7 +14,7 @@ export default function Policy() {
       </header>
       <article>
         <div className="prose prose-zinc dark:prose-invert prose-headings:font-extrabold prose-headings:tracking-tighter prose-headings: prose-p: prose-p:text-sm prose-p:leading-relaxed prose-a:text-red-600 hover:prose-a:text-red-500 max-w-none">
-          <p className="text-lg font-bold">Last Updated: September 2026</p>
+          <p className="text-lg font-bold">Last Updated: December 2026</p>
 
           <h2>1. Data Collection</h2>
           <p>
@@ -69,6 +69,26 @@ export default function Policy() {
             share minimal necessary transaction data with associated charities
             or automated webhooks to execute the promised donation on your
             behalf upon failure.
+          </p>
+
+          <h3>Connected assistants (MCP)</h3>
+          <p>
+            When you approve a connection, the assistant can read your goals,
+            invitations, recent results and wallet balances. It can create free
+            oaths and invite players. For free solo oaths it can submit and
+            inspect proof, including photos, and record a decision. A decision
+            can make a result public if you chose Public Shame. The connection
+            cannot move money or create financial stakes.
+          </p>
+          <p>
+            OATH receives the details your assistant sends to these tools and
+            stores the resulting oaths, proof and decisions with your account.
+            Your assistant provider handles chat content and tool results under
+            its own privacy policy. Share only evidence you want it to review.
+            To revoke access, open Profile, then <Link href="/connect">Connected
+            assistants</Link> and choose Disconnect. This leaves existing oaths
+            and chat history in place. For OATH data requests, <Link href="/contact">contact
+            us</Link>. Manage chat history with your assistant provider.
           </p>
 
           <h2>6. Data Deletion</h2>
