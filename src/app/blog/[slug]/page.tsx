@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BLOG_BASE, posts } from "../posts";
+import {
+  organizationSchema,
+  softwareSchema,
+  websiteSchema,
+} from "../schema";
 import "../blog.css";
 
 export function generateStaticParams() {
@@ -29,6 +34,7 @@ export async function generateMetadata({
       siteName: "OATH",
       type: "article",
       publishedTime: post.date,
+      modifiedTime: post.updated ?? post.date,
       images: [{ url: `${BLOG_BASE}/opengraph-image` }],
     },
     twitter: {
@@ -52,39 +58,70 @@ export default async function BlogPostPage({
     .map((relatedSlug) => posts.find((p) => p.slug === relatedSlug))
     .filter((p) => p !== undefined);
 
-  const articleJsonLd = {
+  const graphJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.description,
-    datePublished: post.date,
-    dateModified: post.date,
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    author: { "@type": "Organization", name: "OATH", url: BLOG_BASE },
-    publisher: { "@type": "Organization", name: "OATH", url: BLOG_BASE },
-    keywords: post.keywords.join(", "),
-  };
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: post.faqs.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: { "@type": "Answer", text: faq.answer },
-    })),
-  };
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: BLOG_BASE },
+    "@graph": [
+      organizationSchema,
+      websiteSchema,
+      softwareSchema,
       {
-        "@type": "ListItem",
-        position: 2,
-        name: "Blog",
-        item: `${BLOG_BASE}/blog`,
+        "@type": "Article",
+        "@id": `${url}#article`,
+        headline: post.title,
+        description: post.description,
+        abstract: post.shortAnswer,
+        datePublished: post.date,
+        dateModified: post.updated ?? post.date,
+        inLanguage: "en",
+        articleSection: post.tag,
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+        isPartOf: { "@id": `${BLOG_BASE}/#website` },
+        about: { "@id": `${BLOG_BASE}/#app` },
+        author: { "@id": `${BLOG_BASE}/#organization` },
+        publisher: { "@id": `${BLOG_BASE}/#organization` },
+        keywords: post.keywords.join(", "),
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: [".blog-short-answer p"],
+        },
       },
-      { "@type": "ListItem", position: 3, name: post.cardTitle, item: url },
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        mainEntity: post.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: { "@type": "Answer", text: faq.answer },
+        })),
+      },
+      ...(post.howTo
+        ? [
+            {
+              "@type": "HowTo",
+              "@id": `${url}#howto`,
+              name: post.howTo.name,
+              step: post.howTo.steps.map((step, i) => ({
+                "@type": "HowToStep",
+                position: i + 1,
+                name: step.name,
+                text: step.text,
+              })),
+            },
+          ]
+        : []),
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: BLOG_BASE },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Blog",
+            item: `${BLOG_BASE}/blog`,
+          },
+          { "@type": "ListItem", position: 3, name: post.cardTitle, item: url },
+        ],
+      },
     ],
   };
 
@@ -92,15 +129,7 @@ export default async function BlogPostPage({
     <div className="blog">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(graphJsonLd) }}
       />
       <header className="blog-header">
         <Link href="/" className="blog-brand" aria-label="OATH home">
@@ -127,10 +156,17 @@ export default async function BlogPostPage({
               <span className="blog-tag">{post.tag}</span>
               <time dateTime={post.date}>26 December 2026</time>
               <span>{post.readingTime}</span>
+              <span>
+                By <Link href="/blog/about">the OATH team</Link>
+              </span>
             </div>
           </section>
           <section className="blog-body-section">
             <div className="blog-body">
+              <aside className="blog-short-answer" aria-label="Short answer">
+                <div className="blog-note-hand">the short answer</div>
+                <p>{post.shortAnswer}</p>
+              </aside>
               <p className="blog-intro">{post.intro}</p>
               {post.sections.map((section) => (
                 <div key={section.heading}>
@@ -138,6 +174,28 @@ export default async function BlogPostPage({
                   {section.paragraphs.map((paragraph) => (
                     <p key={paragraph.slice(0, 48)}>{paragraph}</p>
                   ))}
+                  {section.table ? (
+                    <div className="blog-table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            {section.table.head.map((cell) => (
+                              <th key={cell}>{cell}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {section.table.rows.map((row) => (
+                            <tr key={row.join("|")}>
+                              {row.map((cell) => (
+                                <td key={cell}>{cell}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : null}
                   {section.list ? (
                     <ul>
                       {section.list.map((item) => (

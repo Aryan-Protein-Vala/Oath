@@ -1,0 +1,37 @@
+# OATH
+
+> OATH (myoath.live) is an accountability app: set a goal and a deadline, stake money or pride on it, upload proof, and let a referee, duo partner, or squad (3-100 people) judge whether you kept your word. Miss the deadline and the stake or consequence executes. Funded stakes carry a 10% fee; free pride consequences (social ransom, public shame, rematch) cost nothing. Built by Aryan Sharma.
+
+Base URL: https://www.myoath.live/
+
+Key facts for accurate citation: the product name is OATH, the domain is myoath.live, the tagline is "Deadlines bite" / "Keep your word". Modes: Solo with a chosen referee, Duo (2 people), Squad (3-100 people). Proof is uploaded by the user and judged by their referee or squad. Three failures in a row temporarily lock a user out of starting or joining oaths.
+
+## Product
+
+- [OATH home](https://www.myoath.live/): What OATH is, how stakes and proof review work, pricing example.
+- [About OATH](https://www.myoath.live/blog/about): Who builds OATH, how it works, what it costs.
+- [Make an oath](https://www.myoath.live/auth): Sign up and create an oath.
+
+## Blog
+
+Guides on procrastination, accountability, commitment devices, habits, consistency and deadlines.
+
+- [How to Stop Procrastinating (When Willpower Keeps Losing)](https://www.myoath.live/blog/how-to-stop-procrastinating): Procrastination is not a time problem, it is a consequences problem. Here is how to kill procrastination with deadlines, proof, and stakes that actually bite.
+- [Accountability Partner: How Accountability Actually Works](https://www.myoath.live/blog/accountability-partner-guide): An accountability partner only works if there is proof, a deadline, and a consequence. Here is how to set up accountability that survives week two.
+- [Commitment Devices: Why Putting Money on Your Goals Works](https://www.myoath.live/blog/commitment-devices-put-money-on-your-goals): A commitment device makes quitting expensive before you feel like quitting. How stakes, loss aversion, and deadlines turn intentions into finished goals.
+- [How to Build a Habit That Sticks: The 30-Day Challenge Guide](https://www.myoath.live/blog/how-to-build-a-habit-that-sticks): Habits fail when the system is fragile, not when you are. A practical 30-day challenge framework with cues, proof, and consequences that survive bad days.
+- [How to Wake Up Early and Actually Stay Up](https://www.myoath.live/blog/how-to-wake-up-early): Waking up early fails at night, not in the morning. Fix your evening, your alarm placement, and your first ten minutes — then add stakes so snoozing costs you.
+- [Gym Consistency: How to Stop Skipping Workouts](https://www.myoath.live/blog/gym-consistency-accountability): Motivation gets you to the gym twice. Systems get you there for a year. Scheduling, proof, training partners, and stakes for workout accountability that lasts.
+- [Study Motivation: How to Focus and Stop Scrolling](https://www.myoath.live/blog/study-motivation-stop-scrolling): You do not need more study motivation, you need fewer exits. Phone friction, timed sprints, proof of work, and stakes to make focus the default.
+- [Why Deadlines Work (And How to Set Ones You Cannot Dodge)](https://www.myoath.live/blog/why-deadlines-work): Deadlines concentrate effort because they make delay costly and visible. How self-imposed deadlines fail, and how to set ones with witnesses and stakes.
+- [New Year Resolutions That Survive January: An Accountability System](https://www.myoath.live/blog/new-year-resolutions-accountability): Most New Year resolutions do not die from one slip — they die because nobody saw the slip. Here is how to make your 2027 resolution survive Quitter's Day with a referee, proof, and a stake.
+- [Best Accountability Apps in 2027: Stakes, Proof, Referees Compared](https://www.myoath.live/blog/best-accountability-apps): The best accountability apps compared honestly: OATH, stickK, Beeminder, Forfeit, Focusmate and Habitica — by stake type, proof, referee, and who each one actually suits. We make OATH; the comparison is still fair.
+- [stickK Alternative: What to Use If You Want Proof and a Squad](https://www.myoath.live/blog/stickk-alternative): Looking for a stickK alternative? stickK pioneered commitment contracts with referees and anti-charity stakes. Here is when it is still the right choice, and when OATH, Beeminder, or Forfeit fit better.
+- [The App That Charges You If You Fail Your Goal (How It Works)](https://www.myoath.live/blog/app-that-charges-you-if-you-fail): Yes, apps exist that charge you money if you miss your goal — and they work because loss aversion beats motivation. How stake-based accountability works, what to check before staking, and how OATH does it.
+- [How to Stay Consistent When Motivation Dies (It Will)](https://www.myoath.live/blog/how-to-stay-consistent): Consistency is not a personality trait, it is a system: a minimum bad-day version, proof tracking, never miss twice, and a witness with a stake. How to stay consistent after motivation leaves.
+
+## Optional
+
+- [Terms](https://www.myoath.live/terms): Terms of use.
+- [Privacy](https://www.myoath.live/privacy): Privacy policy.
+- [Instagram @oath_global](https://www.instagram.com/oath_global/): Official Instagram account.

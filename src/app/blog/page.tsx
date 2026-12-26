@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BLOG_BASE, posts } from "./posts";
+import {
+  organizationSchema,
+  softwareSchema,
+  websiteSchema,
+} from "./schema";
 import "./blog.css";
 
 export const metadata: Metadata = {
@@ -35,18 +40,39 @@ export const metadata: Metadata = {
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "Blog",
-  name: "The OATH Blog",
-  url: `${BLOG_BASE}/blog`,
-  description:
-    "Guides on stopping procrastination, accountability, habits, focus and deadlines from OATH.",
-  publisher: { "@type": "Organization", name: "OATH", url: BLOG_BASE },
-  blogPost: posts.map((post) => ({
-    "@type": "BlogPosting",
-    headline: post.title,
-    url: `${BLOG_BASE}/blog/${post.slug}`,
-    datePublished: post.date,
-  })),
+  "@graph": [
+    organizationSchema,
+    websiteSchema,
+    softwareSchema,
+    {
+      "@type": "Blog",
+      "@id": `${BLOG_BASE}/blog#blog`,
+      name: "The OATH Blog",
+      url: `${BLOG_BASE}/blog`,
+      description:
+        "Guides on stopping procrastination, accountability, habits, focus and deadlines from OATH.",
+      inLanguage: "en",
+      isPartOf: { "@id": `${BLOG_BASE}/#website` },
+      publisher: { "@id": `${BLOG_BASE}/#organization` },
+      blogPost: posts.map((post) => ({
+        "@type": "BlogPosting",
+        headline: post.title,
+        url: `${BLOG_BASE}/blog/${post.slug}`,
+        datePublished: post.date,
+        dateModified: post.updated ?? post.date,
+      })),
+    },
+    {
+      "@type": "ItemList",
+      name: "OATH blog articles",
+      itemListElement: posts.map((post, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: post.cardTitle,
+        url: `${BLOG_BASE}/blog/${post.slug}`,
+      })),
+    },
+  ],
 };
 
 export default function BlogIndexPage() {

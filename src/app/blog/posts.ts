@@ -2,6 +2,7 @@ export interface BlogSection {
   heading: string;
   paragraphs: string[];
   list?: string[];
+  table?: { head: string[]; rows: string[][] };
 }
 
 export interface BlogPost {
@@ -14,8 +15,14 @@ export interface BlogPost {
   keywords: string[];
   tag: string;
   date: string;
+  /** Last substantive update, ISO date. Defaults to date. */
+  updated?: string;
   readingTime: string;
+  /** Answer-first summary shown at the top for answer engines and skimmers. */
+  shortAnswer: string;
   intro: string;
+  /** Only for genuinely step-based guides; renders HowTo structured data. */
+  howTo?: { name: string; steps: { name: string; text: string }[] };
   sections: BlogSection[];
   note: string;
   faqs: { question: string; answer: string }[];
@@ -42,6 +49,8 @@ export const posts: BlogPost[] = [
     tag: "Procrastination",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "To stop procrastinating, stop relying on willpower and change what skipping costs: shrink the task until starting is trivial, decide the exact time and place in advance with an if-then plan, give yourself a deadline someone else can see, and put money or pride on the line so delay has an immediate price. Procrastination is a consequences problem, not a time problem.",
     intro:
       "You do not have a time management problem. You have a consequences problem. The task you keep avoiding has no teeth: nothing bad happens today if you skip it, so your brain quite rationally picks the couch. Here is how to give your goals teeth.",
     sections: [
@@ -134,6 +143,8 @@ export const posts: BlogPost[] = [
     tag: "Accountability",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "An accountability partner works when three parts are present: a specific commitment, proof someone else reviews, and a consequence for missing. Check-ins without proof become encouragement, and encouragement without consequences becomes a chat. A referee, duo partner, or squad who judges evidence against a deadline is what makes accountability survive past week two.",
     intro:
       "Most accountability partnerships die the same death: two friends text \"gym?\" for nine days, then both quietly agree to never speak of it again. Accountability is not a person. It is a system with three parts, and most people only install one.",
     sections: [
@@ -226,6 +237,8 @@ export const posts: BlogPost[] = [
     tag: "Stakes",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "A commitment device is a choice you make now that makes quitting expensive later — for example, staking money you lose if you miss a deadline. It works because people feel losses more sharply than equivalent gains, so a stake motivates harder than a reward. Stake enough to sting, keep the proof standard objective, and make the consequence automatic.",
     intro:
       "Ulysses had himself tied to the mast because he knew future-Ulysses could not be trusted near the sirens. That is a commitment device: a decision your clear-headed self makes to constrain your weaker self. Money is simply the most honest rope.",
     sections: [
@@ -318,6 +331,8 @@ export const posts: BlogPost[] = [
     tag: "Habits",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "To build a habit that sticks, attach a tiny version of it to something that already happens every day, track proof instead of feelings, and design for the day you want to quit rather than the day you feel motivated. A 30-day challenge with a witness and a stake turns the fragile first month into a system instead of a mood.",
     intro:
       "You have built habits before. You brush your teeth, check your phone, make coffee the same way every morning. The machinery works. Your new habit keeps dying because you installed it with no cue, no proof, and no consequence — then blamed your character.",
     sections: [
@@ -411,6 +426,8 @@ export const posts: BlogPost[] = [
     tag: "Mornings",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "Waking up early is decided the night before: fix your bedtime first, put the alarm where snoozing requires standing up, give the first ten minutes a job, and protect the same wake time on weekends. Adding a witness or a stake makes sleeping in cost something, which is what finally beats the snooze button.",
     intro:
       "Nobody loses the wake-up battle at 5am. They lose it at 11:47pm, scrolling in bed, telling themselves tomorrow will be different. Tomorrow-you is not different. He is just tired. Here is how to win the night before and make snoozing expensive.",
     sections: [
@@ -504,6 +521,8 @@ export const posts: BlogPost[] = [
     tag: "Fitness",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "Gym consistency comes from scheduling workouts like meetings, defining a smaller bad-day version so you never fully skip, training with witnesses, and tracking attendance rather than only progress. Putting a stake on your weekly sessions makes skipping a decision with a price instead of a mood.",
     intro:
       "You do not have a gym motivation problem. You have a Tuesday problem: work ran late, it is raining, legs are still sore, and nobody would know if you skipped. Consistency is what happens when skipping stops being invisible and free.",
     sections: [
@@ -596,6 +615,8 @@ export const posts: BlogPost[] = [
     tag: "Focus",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "You do not need more study motivation; you need fewer exits. Make the phone physically expensive to reach, study in timed sprints with a finish line, test yourself with active recall instead of re-reading, and add a witness, deadline, and stake so focus becomes the default rather than a daily argument.",
     intro:
       "Your phone is a slot machine engineered by thousands of people to interrupt you, and your study plan is \"try harder.\" That is not a fair fight. Focus is not a mood you wait for; it is an environment you build and a cost you attach to leaving.",
     sections: [
@@ -689,6 +710,8 @@ export const posts: BlogPost[] = [
     tag: "Deadlines",
     date: "2026-12-26",
     readingTime: "5 min read",
+    shortAnswer:
+      "Deadlines work because they make delay costly and visible: work expands to fill the time available, so a real deadline compresses effort into the window that exists. Self-imposed deadlines usually fail because you can move them for free. A deadline with a witness, proof, and an automatic consequence is the version that bites.",
     intro:
       "Give yourself a month and the work takes a month, most of it in the final 48 hours. Give yourself two days and somehow it gets done. Deadlines are not scheduling tools. They are effort-concentrating devices — if they are built so you cannot dodge them.",
     sections: [
@@ -764,5 +787,540 @@ export const posts: BlogPost[] = [
       "commitment-devices-put-money-on-your-goals",
       "study-motivation-stop-scrolling",
     ],
+  },
+  {
+    slug: "new-year-resolutions-accountability",
+    title: "New Year Resolutions That Survive January: An Accountability System",
+    cardTitle: "Resolutions that survive January",
+    description:
+      "Most New Year resolutions do not die from one slip — they die because nobody saw the slip. Here is how to make your 2027 resolution survive Quitter's Day with a referee, proof, and a stake.",
+    keyword: "new year resolutions accountability",
+    keywords: [
+      "new year resolutions accountability",
+      "how to keep new year resolutions",
+      "quitter's day",
+      "resolution accountability partner",
+      "2027 goals",
+    ],
+    tag: "New Year",
+    date: "2026-12-26",
+    readingTime: "6 min read",
+    shortAnswer:
+      "To keep a New Year resolution, convert it from a wish into a contract: one specific behaviour, a daily or weekly proof someone else reviews, a referee or squad who judges that proof, and a consequence — money or pride — that executes automatically when you miss. Resolutions fail quietly; accountability makes slipping visible and expensive, which is what carries you past Quitter's Day in mid-January.",
+    intro:
+      "Every December, millions of people make the same resolution they made last December, with the same plan: this time, more willpower. Then January arrives with its weather, its workload, and its 6am darkness, and the resolution dies the way it always dies — not in a dramatic quit, but in a quiet skip nobody witnessed, followed by another.",
+    sections: [
+      {
+        heading: "Why do New Year resolutions actually fail?",
+        paragraphs: [
+          "The popular claim that almost all resolutions fail is mostly folklore. Longitudinal research on resolution-makers finds that a large share are still going after the first week, and a meaningful minority are still going many months later. The interesting finding is different: most people who eventually succeed slip at least once along the way. Slipping is normal. What separates the people who recover from the people who vanish is whether the slip was seen, priced, and answered — or private, free, and repeatable.",
+          "A private resolution has no witness, no proof standard, and no cost for missing. Skipping Tuesday is free, so Wednesday's skip is cheaper, and by the second Friday of January — Quitter's Day, which falls on 8 January 2027 — the resolution is not broken so much as abandoned. The fix is not a better resolution. It is a structure around the resolution.",
+        ],
+      },
+      {
+        heading: "Pick one resolution and make it embarrassingly specific",
+        paragraphs: [
+          "“Get fit” cannot be kept or broken, so it cannot be enforced. “Gym, four sessions a week, photo proof from inside the gym by 9pm” can. One resolution, stated as a behaviour with a number, a deadline, and a proof format. If you have five resolutions, you have zero — pick the one whose failure would annoy you most and put the other four on a waiting list for February.",
+        ],
+        list: [
+          "Behaviour, not outcome: “write 500 words daily,” not “become a writer.”",
+          "A proof format a stranger could judge: photo, screenshot, timestamp, completed file.",
+          "A minimum bad-day version: the 10-minute version that still counts, so one rough day does not zero the streak.",
+        ],
+      },
+      {
+        heading: "Recruit a referee before 1 January, not after you slip",
+        paragraphs: [
+          "An accountability partner only works with three parts: a specific commitment, proof they review, and a consequence they do not have to improvise. Recruit yours in December, while motivation is high and the conversation is easy. A friend works. A duo partner with the same resolution works better, because you judge each other. A squad of three or more works best of all, because the group notices absence even when one person is busy being polite.",
+          "Tell your referee exactly what proof arrives, when, and what counts as a miss. Vagueness is where resolutions go to die: “I'll send updates” becomes a thumbs-up emoji becomes silence.",
+        ],
+      },
+      {
+        heading: "Put money or pride on the resolution",
+        paragraphs: [
+          "Loss aversion is the engine here: people feel a loss more sharply than an equivalent gain, so a stake you might lose motivates harder than a reward you might earn. Stake an amount that would genuinely sting to lose but not damage you — enough that skipping a session feels like paying for the privilege. Or stake pride: a pre-written confession to a friend, a public post, a forfeit your squad chooses. Money and dignity are both currencies; pick the one your brain actually respects.",
+          "This is exactly what OATH (myoath.live) is built for: set the resolution as an oath with a deadline, choose what takes the hit if you bail — your wallet or your dignity — upload proof, and let your referee, duo partner, or squad judge it. Succeed and you keep your stake. Ghost the deadline and the consequence executes without a debate you can win.",
+        ],
+      },
+      {
+        heading: "Plan for Quitter's Day before it arrives",
+        paragraphs: [
+          "Quitter's Day — the second Friday of January, 8 January 2027 — is when motivation has fully decayed and the routine is not yet automatic. Plan that week now: shrink the daily target, schedule sessions with your squad, and decide in advance what a slip triggers. A slip with a pre-agreed price is a data point. A slip with no price is the beginning of the end.",
+          "Review weekly, not daily. Every Sunday, look at proof submitted versus proof owed, adjust the bad-day minimum if life changed, and re-stake for the next week. Resolutions are not kept by January's enthusiasm; they are kept by February's system.",
+        ],
+      },
+    ],
+    note: "Your resolution does not need more motivation. It needs a witness, a proof standard, and a price for skipping. Build those in December and January has much less say in the matter.",
+    faqs: [
+      {
+        question: "When is Quitter's Day in 2027?",
+        answer:
+          "Quitter's Day is commonly placed on the second Friday of January, which is 8 January 2027. It marks the point where many New Year resolutions are abandoned as motivation fades — which is exactly why accountability structures should be set up before January starts.",
+      },
+      {
+        question: "How many New Year resolutions actually succeed?",
+        answer:
+          "Less than folklore suggests in both directions. Longitudinal studies of resolution-makers find many people still going after the first week and a substantial minority months later, and most eventual succeeders slip at least once. The differentiator is recovering from slips, not avoiding them entirely.",
+      },
+      {
+        question: "What is the best way to keep a New Year resolution?",
+        answer:
+          "Make it one specific behaviour with a proof format, recruit a referee or squad to review that proof, and attach a consequence — a money stake or a pride stake — that executes automatically when you miss. Systems with witnesses and prices outlast willpower.",
+      },
+      {
+        question: "Should I stake money on my resolution?",
+        answer:
+          "If a stake amount exists that would sting to lose without harming you, yes — loss aversion makes stakes powerful. If money feels wrong, stake pride instead: a public post, a confession message, or a forfeit your squad picks. The currency matters less than the consequence being automatic.",
+      },
+    ],
+    related: [
+      "how-to-build-a-habit-that-sticks",
+      "accountability-partner-guide",
+      "how-to-stay-consistent",
+    ],
+    howTo: {
+      name: "How to make a New Year resolution survive January",
+      steps: [
+        {
+          name: "Pick one specific behaviour",
+          text: "Choose a single resolution stated as a behaviour with a number, a deadline, and a proof format a stranger could judge.",
+        },
+        {
+          name: "Recruit a referee or squad",
+          text: "Before 1 January, recruit a friend, duo partner, or squad who will review your proof and judge misses.",
+        },
+        {
+          name: "Stake money or pride",
+          text: "Put an amount that stings — or a pride consequence — on the line so skipping has an automatic price.",
+        },
+        {
+          name: "Upload proof on schedule",
+          text: "Submit proof daily or weekly before the deadline; define a minimum bad-day version so one rough day does not zero the streak.",
+        },
+        {
+          name: "Review weekly and re-stake",
+          text: "Every week, compare proof submitted versus owed, adjust the minimum if needed, and renew the stake for the next week.",
+        },
+      ],
+    },
+  },
+  {
+    slug: "best-accountability-apps",
+    title: "Best Accountability Apps in 2027: Stakes, Proof, Referees Compared",
+    cardTitle: "Best accountability apps, compared",
+    description:
+      "The best accountability apps compared honestly: OATH, stickK, Beeminder, Forfeit, Focusmate and Habitica — by stake type, proof, referee, and who each one actually suits. We make OATH; the comparison is still fair.",
+    keyword: "best accountability apps",
+    keywords: [
+      "best accountability apps",
+      "accountability app",
+      "app that charges you if you fail",
+      "commitment device app",
+      "stickk vs beeminder vs forfeit",
+    ],
+    tag: "Comparison",
+    date: "2026-12-26",
+    readingTime: "7 min read",
+    shortAnswer:
+      "The best accountability app depends on what makes you move: stickK for classic commitment contracts with a referee and anti-charity stakes, Beeminder for countable goals with escalating pledges, Forfeit for photo-proof tasks checked for you, Focusmate for live body-doubling without stakes, Habitica for gamified habits, and OATH if you want money or pride stakes judged by your own referee, duo, or squad with proof you upload. Full disclosure: we build OATH, so judge our row accordingly.",
+    intro:
+      "Full disclosure before anything else: this comparison is published by OATH, one of the apps in it. Every competitor below is described as fairly as we can manage, including where they beat us. If a row looks wrong, it is an error, not a strategy — accountability apps, of all things, should be held to account.",
+    sections: [
+      {
+        heading: "What makes an accountability app actually work?",
+        paragraphs: [
+          "Three ingredients, in some combination: a specific commitment with a deadline, proof that someone or something reviews, and a consequence for missing that does not require a fresh decision in the moment. Apps differ in which ingredient they emphasise — money, social pressure, live presence, or game mechanics — and the right choice is the one whose consequence your brain genuinely respects.",
+        ],
+        table: {
+          head: ["App", "Consequence", "Proof", "Best for"],
+          rows: [
+            [
+              "OATH",
+              "Money stake or pride (social ransom, public shame)",
+              "You upload proof; referee/duo/squad judges",
+              "Goals judged by people you know; squads up to 100",
+            ],
+            [
+              "stickK",
+              "Money to a friend, charity, or anti-charity",
+              "Self-report, referee can verify",
+              "Classic commitment contracts, any goal",
+            ],
+            [
+              "Beeminder",
+              "Escalating money pledges",
+              "Data feeds and manual entries vs a goal line",
+              "Countable goals: weight, words, workouts",
+            ],
+            [
+              "Forfeit",
+              "Money charge on a miss",
+              "Photo/GPS/health data, checked for you",
+              "Solo tasks you want verified automatically",
+            ],
+            [
+              "Focusmate",
+              "Social: a live partner expecting you",
+              "Showing up on camera",
+              "Getting started on work sessions",
+            ],
+            [
+              "Habitica",
+              "Game damage to your party",
+              "Self-report",
+              "Light habits, RPG fans, low stakes",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "stickK: the original commitment contract",
+        paragraphs: [
+          "stickK, built by Yale behavioural economists, is the reference design: write a commitment contract, optionally name a referee whose word is final, optionally stake money that goes to a friend, a charity, or — its most famous option — an anti-charity you would hate to fund. Reporting is self-reported unless your referee checks. If you want the purest, most established version of the idea and do not mind a dated interface, stickK is a legitimate default.",
+        ],
+      },
+      {
+        heading: "Beeminder: for goals that are numbers",
+        paragraphs: [
+          "Beeminder plots your countable goal against a bright red line and charges escalating pledges — starting small and rising steeply — when you fall off it. It integrates with fitness and productivity data sources, which makes it excellent for weight, step counts, and word counts, and awkward for goals a graph cannot see, like “finish the portfolio” or “call my mother weekly.”",
+        ],
+      },
+      {
+        heading: "Forfeit: proof checked for you",
+        paragraphs: [
+          "Forfeit is the closest cousin to OATH: set a task, a deadline, and a stake, then submit photo, GPS, or health-data proof that is checked for you, with a charge if you miss. It suits solo users who do not want to recruit a referee. The trade-off is that judgement is automated or outsourced, and forfeited money is retained by the platform — worth understanding before you stake.",
+        ],
+      },
+      {
+        heading: "Focusmate and Habitica: no money, different levers",
+        paragraphs: [
+          "Focusmate pairs you with a live partner on video for timed work sessions — body-doubling as a service. There are no stakes and no proof beyond showing up, which makes it the gentlest option and genuinely effective for starting work you keep avoiding. Habitica turns habits into an RPG where missed dailies damage your party; the consequence is fictional, so it works until the day you stop caring about your character, but for light habits that day may never come.",
+        ],
+      },
+      {
+        heading: "Where OATH fits — and where it does not",
+        paragraphs: [
+          "OATH (myoath.live) is built around judgement by people you choose: a referee for solo oaths, a duo partner who reviews your proof while you review theirs, or a squad of 3 to 100 people. The stake can be money — OATH keeps a 10% fee on funded stakes — or pride: a social-ransom confession you send yourself, public shame, a rematch. That makes OATH strongest for group challenges and goals only a human can judge, and weaker than Beeminder for pure data goals or Forfeit if you want verification with zero recruiting.",
+          "Whichever you pick, pick based on the consequence, not the feature list. The best accountability app is the one whose price for skipping you are actually unwilling to pay.",
+        ],
+      },
+    ],
+    note: "Money, pride, presence, or points — every accountability app is selling a consequence. Choose the consequence your brain respects, then make the proof standard strict enough that you cannot negotiate with it.",
+    faqs: [
+      {
+        question: "What is the best accountability app?",
+        answer:
+          "It depends on the consequence that moves you: stickK for commitment contracts with anti-charity stakes, Beeminder for countable goals, Forfeit for automatically checked photo proof, Focusmate for live body-doubling, Habitica for gamified habits, and OATH for money or pride stakes judged by your referee, duo, or squad.",
+      },
+      {
+        question: "Which accountability app charges you money if you fail?",
+        answer:
+          "stickK, Beeminder, Forfeit, and OATH all let you stake money you lose if you miss. They differ in who receives forfeits and who judges proof: a chosen recipient on stickK, the platform on Beeminder and Forfeit, and your referee or squad reviewing uploaded proof on OATH.",
+      },
+      {
+        question: "Is there a free accountability app?",
+        answer:
+          "Yes. Focusmate offers free weekly sessions, Habitica is free with optional extras, stickK contracts can run without money, and OATH supports free pride consequences like social ransom and public shame if you would rather stake dignity than cash.",
+      },
+      {
+        question: "What is the difference between money and social accountability?",
+        answer:
+          "Money accountability prices a miss in cash, which loss aversion makes very motivating. Social accountability prices it in reputation — a referee, duo, or squad seeing you fail. Many people respond to one far more than the other; OATH lets you stake either or both.",
+      },
+    ],
+    related: [
+      "stickk-alternative",
+      "app-that-charges-you-if-you-fail",
+      "commitment-devices-put-money-on-your-goals",
+    ],
+  },
+  {
+    slug: "stickk-alternative",
+    title: "stickK Alternative: What to Use If You Want Proof and a Squad",
+    cardTitle: "stickK alternatives, honestly",
+    description:
+      "Looking for a stickK alternative? stickK pioneered commitment contracts with referees and anti-charity stakes. Here is when it is still the right choice, and when OATH, Beeminder, or Forfeit fit better.",
+    keyword: "stickk alternative",
+    keywords: [
+      "stickk alternative",
+      "stickk alternatives",
+      "commitment contract app",
+      "anti-charity stake",
+      "accountability app with referee",
+    ],
+    tag: "Comparison",
+    date: "2026-12-26",
+    readingTime: "6 min read",
+    shortAnswer:
+      "The best stickK alternative depends on what you want changed: OATH if you want uploaded proof judged by your referee, duo, or squad plus pride stakes alongside money; Beeminder if your goal is a countable number with escalating pledges; Forfeit if you want photo proof checked automatically without recruiting anyone. stickK itself remains a strong choice for a classic solo commitment contract with an anti-charity stake. Disclosure: we build OATH.",
+    intro:
+      "Disclosure first: this page is published by OATH, one of the alternatives below. stickK deserves respect — built by Yale behavioural economists, it turned the commitment contract into a product category. The question is not whether stickK works. It is whether its particular shape matches your goal.",
+    sections: [
+      {
+        heading: "How does stickK work?",
+        paragraphs: [
+          "You create a commitment contract: a goal, a timeline, and a reporting rhythm. You can invite a referee who verifies your reports — their word overrides yours — and supporters who cheer. Optionally, you stake money: miss, and the amount goes to a friend, a charity from stickK's list, or an anti-charity, an organisation you oppose, which stickK describes as its most popular option. Reporting is self-reported unless your referee actively checks.",
+          "That design has real strengths: any goal works, the anti-charity sting is uniquely motivating, and the model is proven over many years. Its limits are the flip side of its age and simplicity: verification is manual, there is no uploaded-proof workflow judged by a group, and the experience feels like the era it was built in.",
+        ],
+      },
+      {
+        heading: "When is stickK still the right choice?",
+        paragraphs: [
+          "Choose stickK if you want a solo contract, the anti-charity mechanism specifically motivates you, and you have a referee who will genuinely read your reports. For a single personal goal with money on it, it remains a perfectly rational default, and anyone telling you otherwise is selling something — including, potentially, us.",
+        ],
+      },
+      {
+        heading: "OATH: proof judged by your people, pride stakes included",
+        paragraphs: [
+          "OATH (myoath.live) differs in three ways. First, proof is uploaded — photo or evidence before the deadline — and judged by your referee, duo partner, or squad, rather than self-reported. Second, squads of 3 to 100 people can run the same challenge together, which stickK's solo contract shape does not do. Third, the stake can be pride instead of money: a social-ransom confession you send yourself, public shame, or a rematch, for goals where cash feels wrong. Funded money stakes carry a 10% fee, stated up front.",
+          "OATH is the weaker choice if you specifically want anti-charity routing or a long track record. It is the stronger choice if your goal needs human judgement of evidence, or if the whole group chat needs to be on the hook together.",
+        ],
+      },
+      {
+        heading: "Beeminder and Forfeit: the other two shapes",
+        paragraphs: [
+          "Beeminder suits countable goals: your number plotted against a goal line, data synced from fitness and productivity tools, pledges that escalate each time you fall off. Forfeit suits solo tasks with checkable proof — photo, GPS, health data — verified for you, with a charge on a miss and no referee to recruit. Neither does group judgement; both do their one shape well.",
+        ],
+        table: {
+          head: ["", "stickK", "OATH", "Beeminder", "Forfeit"],
+          rows: [
+            ["Proof", "Self-report + referee", "Uploaded, judged by referee/squad", "Data feeds", "Photo/GPS, checked for you"],
+            ["Stake", "Money to friend/charity/anti-charity", "Money or pride", "Escalating money pledges", "Money charge"],
+            ["Group mode", "Supporters", "Duo + squad 3–100", "No", "No"],
+            ["Best for", "Solo contracts", "Group challenges, judged goals", "Countable goals", "Solo verified tasks"],
+          ],
+        },
+      },
+      {
+        heading: "How to choose in one minute",
+        paragraphs: [
+          "Ask what will actually stop you at 11pm on a bad day. Funding a cause you hate? stickK. Your squad seeing an empty proof slot and your stake gone? OATH. A graph and an escalating charge? Beeminder. A photo deadline with nobody to recruit? Forfeit. The mechanism is the same in all four — a price on skipping. Pick the price collector you cannot charm.",
+        ],
+      },
+    ],
+    note: "stickK invented the shape; the alternatives differ in who judges proof and what you stake. Choose by the consequence you cannot negotiate with, not by the longest feature list.",
+    faqs: [
+      {
+        question: "What is the best stickK alternative?",
+        answer:
+          "OATH if you want uploaded proof judged by a referee, duo, or squad and the option to stake pride instead of money; Beeminder for countable goals with escalating pledges; Forfeit for automatically checked photo proof without recruiting a referee. Disclosure: this page is published by OATH.",
+      },
+      {
+        question: "Does stickK still work?",
+        answer:
+          "Yes. stickK's commitment contracts — goal, optional referee, optional money stake to a friend, charity, or anti-charity — remain a proven design. Its main limits are manual verification and a dated experience, not the underlying mechanism.",
+      },
+      {
+        question: "What is an anti-charity stake?",
+        answer:
+          "On stickK, you can direct forfeited stakes to an organisation whose views you oppose. The prospect of funding a cause you hate adds a sting beyond losing the money itself, which is why stickK describes it as its most popular stake option.",
+      },
+      {
+        question: "Can I do a group accountability challenge instead of a solo contract?",
+        answer:
+          "Yes — that is OATH's squad mode: 3 to 100 people run the same oath, upload proof, and judge each other, with money or pride on the line. Group judgement is the main structural difference from stickK's solo contract.",
+      },
+    ],
+    related: [
+      "best-accountability-apps",
+      "commitment-devices-put-money-on-your-goals",
+      "accountability-partner-guide",
+    ],
+  },
+  {
+    slug: "app-that-charges-you-if-you-fail",
+    title: "The App That Charges You If You Fail Your Goal (How It Works)",
+    cardTitle: "An app that charges you if you fail",
+    description:
+      "Yes, apps exist that charge you money if you miss your goal — and they work because loss aversion beats motivation. How stake-based accountability works, what to check before staking, and how OATH does it.",
+    keyword: "app that charges you if you fail",
+    keywords: [
+      "app that charges you if you fail",
+      "app that makes you pay if you don't reach your goal",
+      "bet on yourself app",
+      "stake money on your goals app",
+      "lose money if you don't go to the gym app",
+    ],
+    tag: "Stakes",
+    date: "2026-12-26",
+    readingTime: "6 min read",
+    shortAnswer:
+      "An app that charges you if you fail works like this: you set a goal and deadline, stake money up front, and submit proof before time runs out. Proof approved, you keep your stake; miss or ghost, and the money is gone. It works because people feel losses more sharply than gains, so a real price on skipping beats motivation. OATH, stickK, Beeminder, and Forfeit all use versions of this mechanism.",
+    intro:
+      "It sounds like a dare, but it is one of the most reliable ideas in behavioural economics: put money where your mouth is, literally, and let the fear of losing it do what motivation could not. Here is how these apps work, why they work, and what to check before you stake a rupee or a dollar.",
+    sections: [
+      {
+        heading: "How does an app that charges you if you fail actually work?",
+        paragraphs: [
+          "The loop is always the same four steps. One: define the goal precisely enough to judge — “gym four times this week,” not “be healthier.” Two: stake money, or authorise a charge, before you start. Three: submit proof before the deadline — a photo, data from a fitness app, or evidence a referee reviews. Four: succeed and keep your money; fail, and it is gone to wherever the rules say it goes.",
+          "The details that matter are who judges the proof and who receives the forfeit. Automated checks suit countable goals. Human referees suit goals only a person can judge. And the recipient — a friend, a charity, an anti-charity, a squad pot, or the platform itself — changes both the sting and the trust equation.",
+        ],
+      },
+      {
+        heading: "Why does losing money motivate more than earning it?",
+        paragraphs: [
+          "Loss aversion: losses are felt more intensely than equivalent gains. A reward for going to the gym competes with the couch and usually loses. Money already staked, visibly evaporating if you skip, reverses the trade — now the couch costs something specific, tonight, not in some abstract healthier future. You are not buying motivation. You are renting a consequence your present self cannot renegotiate.",
+          "This is why the stake must be sized to sting. Too small and skipping is a cheap purchase. Too large and you will not start, or you will spend the challenge anxious instead of active. The right amount is the one that makes you get up while still letting you sleep.",
+        ],
+      },
+      {
+        heading: "What should you check before staking money in an app?",
+        paragraphs: [
+          "Four questions, asked before the first stake, not after the first forfeit. Where does forfeited money go, exactly? Who judges proof, and what happens in a dispute? What fees apply, including on success? And what stops you from faking proof — or the platform from rejecting real proof?",
+        ],
+        list: [
+          "Forfeit destination stated in plain language, not buried in terms.",
+          "A named judge: referee, squad, automated check, or human review — and an appeal path.",
+          "Fees disclosed up front, including any percentage kept on successful stakes.",
+          "A proof standard strict enough that future-you cannot crawl through it.",
+        ],
+      },
+      {
+        heading: "How OATH does it: money or pride, judged by your people",
+        paragraphs: [
+          "On OATH (myoath.live), you set the goal and deadline, choose the stake — money, or pride in the form of a social-ransom confession, public shame, or a rematch — and upload proof before the clock runs out. Your referee, duo partner, or squad of up to 100 judges the proof. Funded stakes carry a 10% fee, shown before you commit: stake the equivalent of $10 and you put in $11, get $10 back on approved proof, and $0 if the goal dies. Three failures in a row temporarily lock you out of starting or joining oaths, because a stake you can shrug off repeatedly is not a stake.",
+          "The pride option matters more than it sounds. Some goals should not have cash attached, and some people are moved far more by a squad watching them fail than by any amount of money. Stake the currency your brain respects.",
+        ],
+      },
+      {
+        heading: "Start with one stake, sized to sting",
+        paragraphs: [
+          "Do not stake your rent on a personality transplant. Pick one goal, one week, one referee who will actually judge, and an amount whose loss would annoy you all evening. Prove the loop works on something small, then scale the stake as the system earns your trust. The app is not the point. The price on skipping is the point.",
+        ],
+      },
+    ],
+    note: "Motivation negotiates. A stake does not. Put a price on skipping, make the proof standard strict, and let loss aversion do the heavy lifting your willpower keeps dropping.",
+    faqs: [
+      {
+        question: "Is there an app that takes your money if you don't reach your goal?",
+        answer:
+          "Yes. OATH, stickK, Beeminder, and Forfeit all let you stake money you lose if you miss a goal or deadline. They differ in who judges your proof and where forfeited money goes, so check both before staking.",
+      },
+      {
+        question: "Does staking money on goals actually work?",
+        answer:
+          "The mechanism is loss aversion: people feel losses more sharply than equivalent gains, so money at risk motivates harder than a reward. It works best with a precisely defined goal, a strict proof standard, and a stake sized to sting without causing real harm.",
+      },
+      {
+        question: "How much money should I stake on a goal?",
+        answer:
+          "Enough that losing it would genuinely annoy you, not enough to damage your finances or make you afraid to start. Many people start small for one week to test the loop, then raise the stake once the system proves itself.",
+      },
+      {
+        question: "What if I don't want to stake money?",
+        answer:
+          "Stake pride instead. On OATH you can choose free consequences — a social-ransom confession you send yourself, public shame, or a rematch judged by your squad. For many people, witnesses sting more than cash.",
+      },
+    ],
+    related: [
+      "commitment-devices-put-money-on-your-goals",
+      "best-accountability-apps",
+      "how-to-stop-procrastinating",
+    ],
+  },
+  {
+    slug: "how-to-stay-consistent",
+    title: "How to Stay Consistent When Motivation Dies (It Will)",
+    cardTitle: "How to stay consistent",
+    description:
+      "Consistency is not a personality trait, it is a system: a minimum bad-day version, proof tracking, never miss twice, and a witness with a stake. How to stay consistent after motivation leaves.",
+    keyword: "how to stay consistent",
+    keywords: [
+      "how to stay consistent",
+      "how to be consistent",
+      "consistency tips",
+      "never miss twice",
+      "stay disciplined",
+    ],
+    tag: "Consistency",
+    date: "2026-12-26",
+    readingTime: "6 min read",
+    shortAnswer:
+      "To stay consistent, stop designing for your motivated days and design for your worst ones: define a minimum version of the habit that counts on bad days, track proof instead of feelings, follow the never-miss-twice rule, and add a witness or stake so skipping has a price. Motivation starts habits; systems with consequences keep them.",
+    intro:
+      "Consistency advice usually assumes a person who does not exist: rested, motivated, and free at 6am. Real consistency is what happens on the tired Thursday in week three, when the novelty is gone and nobody would know if you skipped. Build for that person and the motivated days take care of themselves.",
+    sections: [
+      {
+        heading: "Why does consistency collapse after two weeks?",
+        paragraphs: [
+          "Motivation is a starting fuel with a short half-life. Week one runs on novelty. Week two runs on momentum. Somewhere in week three, a bad night's sleep meets a busy day, you skip once for free, and the skip reprices every future skip: if Tuesday was optional, Wednesday is negotiable. Consistency rarely dies from one miss. It dies from the discovery that missing costs nothing.",
+          "That is why streaks alone are fragile. A streak protects itself only while it is alive; the day it breaks, the same person who guarded it for 40 days quits entirely, because the asset they were protecting is already gone. You need a system that survives a miss, not one that shatters on it.",
+        ],
+      },
+      {
+        heading: "Define the minimum version that still counts",
+        paragraphs: [
+          "Every habit needs two sizes: the full version and the floor version. Full: an hour at the gym. Floor: ten minutes, shoes on, out the door. Full: 1,000 words. Floor: one ugly paragraph. The floor version exists for bad days, and its job is not progress — it is keeping the chain of proof unbroken so tomorrow starts from “person who shows up” instead of “person who quit.”",
+          "Decide the floor version in advance, in writing. Deciding it in the moment is just negotiation, and present-you is a gifted negotiator with terrible long-term interests.",
+        ],
+      },
+      {
+        heading: "Never miss twice",
+        paragraphs: [
+          "One miss is life. Two misses is a new pattern auditioning to become your identity. The rule is simple: whatever happened yesterday, today the floor version happens. Not the full version as punishment — punishment makes restarting heavier. The floor version, proof submitted, chain intact. Consistency is mostly the art of making restarts cheap.",
+        ],
+      },
+      {
+        heading: "Track proof, not feelings",
+        paragraphs: [
+          "Feelings lie in both directions: a session that felt useless still counted, and a day that felt productive often produced nothing checkable. Track proof — a photo, a screenshot, a timestamped file, a number in a log your referee can see. Proof turns “I think I've been consistent” into a record you cannot argue with, and arguments are where consistency goes to die.",
+        ],
+      },
+      {
+        heading: "Add a witness and a price",
+        paragraphs: [
+          "The final layer is external: someone who sees the proof, and something that happens when it does not arrive. A referee, a duo partner, or a squad reviewing your daily proof changes skipping from a private decision into a public event. A stake — money or pride — prices it. This is the loop OATH (myoath.live) runs: set the oath, upload proof before the deadline, your people judge it, and the consequence executes if you ghost. Consistency stops depending on how you feel at 6am, which is fortunate, because 6am-you cannot be trusted with anything.",
+        ],
+      },
+    ],
+    note: "Design for the tired Thursday, not the motivated Monday: floor version, proof tracked, never miss twice, witness watching, skipping priced. That is consistency with the motivation removed — which is the only kind that lasts.",
+    faqs: [
+      {
+        question: "How do I stay consistent when I lose motivation?",
+        answer:
+          "Assume motivation will leave and build without it: a minimum bad-day version of the habit, proof you track daily, a never-miss-twice rule, and a witness or stake that makes skipping cost something. Systems survive bad weeks; motivation does not.",
+      },
+      {
+        question: "What is the never miss twice rule?",
+        answer:
+          "Missing once is life; missing twice starts a new pattern. The rule: after any missed day, the next day you do at least the minimum version of the habit, so restarts stay cheap and the chain of proof survives.",
+      },
+      {
+        question: "How long does it take to build a consistent habit?",
+        answer:
+          "Research on habit formation suggests automaticity builds over weeks to months and varies widely by person and behaviour — there is no magic 21 days. What matters is repeated proof in a stable context, especially through the unmotivated middle weeks.",
+      },
+      {
+        question: "Does an accountability partner help with consistency?",
+        answer:
+          "Yes, if the partner reviews proof against a deadline and a consequence exists for missing. Encouragement alone fades; a referee or squad judging evidence, with money or pride staked, is what carries consistency past week three.",
+      },
+    ],
+    related: [
+      "how-to-build-a-habit-that-sticks",
+      "new-year-resolutions-accountability",
+      "accountability-partner-guide",
+    ],
+    howTo: {
+      name: "How to stay consistent after motivation fades",
+      steps: [
+        {
+          name: "Define a floor version",
+          text: "Write down the minimum bad-day version of the habit that still counts, before you need it.",
+        },
+        {
+          name: "Track proof daily",
+          text: "Submit checkable proof — photo, screenshot, or log — instead of relying on how the day felt.",
+        },
+        {
+          name: "Never miss twice",
+          text: "After any missed day, do at least the floor version the next day so restarting stays cheap.",
+        },
+        {
+          name: "Add a witness and a stake",
+          text: "Have a referee, duo, or squad review your proof, with money or pride lost if it does not arrive.",
+        },
+      ],
+    },
   },
 ];
