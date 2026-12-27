@@ -137,7 +137,7 @@ async function run(redirect_uri) {
   );
   const tools = await mcp.listTools();
   console.log("OAuth + rotation OK, tools:", tools.tools.length);
-  assert.equal(tools.tools.length, 10);
+  assert.equal(tools.tools.length, 17);
   async function call(name, args = {}) {
     const out = await mcp.callTool({ name, arguments: args });
     if (out.isError)

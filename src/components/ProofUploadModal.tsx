@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { submitProof, uploadProofFile } from "@/lib/data-hooks";
+import { AiProofForm } from "./AiProofForm";
 import { showToast } from "./Toast";
 import type { Oath } from "@/lib/types";
 
@@ -23,7 +24,11 @@ interface ProofUploadModalProps {
 
 type ProofType = "photo" | "video" | "screenshot" | "link" | "text";
 
-export default function ProofUploadModal({ oath, onClose, onSuccess }: ProofUploadModalProps) {
+export default function ProofUploadModal(props: ProofUploadModalProps) {
+  return props.oath.verification_method === "ai" ? <AiProofForm {...props} /> : <HumanProofForm {...props} />;
+}
+
+function HumanProofForm({ oath, onClose, onSuccess }: ProofUploadModalProps) {
   const [proofType, setProofType] = useState<ProofType>("photo");
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
@@ -118,7 +123,6 @@ export default function ProofUploadModal({ oath, onClose, onSuccess }: ProofUplo
             <h3 id="proof-modal-title" className="text-sm font-extrabold text-zinc-950 dark:text-zinc-100 tracking-tight">SUBMIT PROOF</h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-500 mt-0.5 truncate">
               {oath.oath_statement}
-              {oath.verification_method==="ai"&&<span className="block text-sm mt-2">Your assistant can see this evidence. Return to your chat for review after uploading.</span>}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close modal" className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-300 transition-colors shrink-0">
@@ -140,7 +144,7 @@ export default function ProofUploadModal({ oath, onClose, onSuccess }: ProofUplo
                 Proof Type
               </label>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
-                {(["photo", "screenshot", "video", "link", "text"] as ProofType[]).filter(t=>oath.verification_method!=="ai"||!["video","link"].includes(t)).map((t) => (
+                {(["photo", "screenshot", "video", "link", "text"] as ProofType[]).map((t) => (
                   <button
                     key={t}
                     onClick={() => { setProofType(t); setFile(null); setFilePreview(null); }}

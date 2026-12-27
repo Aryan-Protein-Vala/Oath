@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { demoLosses, isMockMode } from "@/lib/data-hooks";
 import { consequenceLabel } from "@/lib/consequences";
+import { ContractDetails } from "./ContractDetails";
 import { ShareConfession } from "./SocialRansom";
 import type { Oath } from "@/lib/types";
 
@@ -89,6 +90,7 @@ export default function OathResults({
                         new Date(o.closed_at).toLocaleDateString()}
                     </p>
                     <h2 className="text-xl font-bold">{o.oath_statement}</h2>
+                    {target && <ContractDetails id={o.id} />}
                     {o.dare_text && (
                       <p>
                         {o.disposition === "failed"

@@ -82,6 +82,7 @@ export interface Oath {
   total_days?: number;
   current_day?: number;
   current_streak?: number;
+  proof_opens_at?: string | null;
   daily_deadline?: string;
   timezone?: string;
   last_verified_at?: string;

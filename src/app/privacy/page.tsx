@@ -76,13 +76,19 @@ export default function Policy() {
             When you approve a connection, the assistant can read your goals,
             invitations, recent results and wallet balances. It can create free
             oaths and invite players. For free solo oaths it can submit and
-            inspect proof, including photos, and record a decision. A decision
+            inspect photos, links, PDFs and text, and record or reconsider a
+            decision. It can cancel eligible free oaths before they start. A decision
             can make a result public if you chose Public Shame. The connection
             cannot move money or create financial stakes.
           </p>
           <p>
             OATH receives the details your assistant sends to these tools and
             stores the resulting oaths, proof and decisions with your account.
+            Drafts expire after 30 minutes. Scheduled cleanup removes expired
+            unconfirmed drafts, practice sessions more than a day past their
+            deadline and PDF attachments past the review deadline. OATH can
+            compare image fingerprints from your own assistant submissions to
+            flag repeated evidence.
             Your assistant provider handles chat content and tool results under
             its own privacy policy. Share only evidence you want it to review.
             To revoke access, open Profile, then <Link href="/connect">Connected

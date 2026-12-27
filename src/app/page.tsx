@@ -84,6 +84,29 @@ export default function Home() {
     }
   }, [refreshWallet]);
 
+  useEffect(() => {
+    if (loading) return;
+    const url = new URL(location.href);
+    const id = url.searchParams.get("oath") ?? sessionStorage.getItem("pendingOath");
+    if (!id || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return;
+    if (!userId) {
+      sessionStorage.setItem("pendingOath", id);
+      router.replace("/auth");
+      return;
+    }
+    if (oathsLoading) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      sessionStorage.removeItem("pendingOath");
+      url.searchParams.delete("oath");
+      history.replaceState(history.state, "", url);
+      setTarget({ id: id.toLowerCase(), key: Date.now() });
+      setCurrentView("active");
+    });
+    return () => { cancelled = true };
+  }, [loading, userId, oathsLoading, router]);
+
   if (loading) {
     return (
       <main role="status" className="grid min-h-dvh place-content-center justify-items-center gap-5">

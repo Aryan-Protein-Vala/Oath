@@ -46,16 +46,18 @@ export async function GET(request: Request) {
       },
     });
 
-    const [ghosted, expired, payments] = await Promise.all([
+    const [ghosted, expired, payments, reminders] = await Promise.all([
       supabase.rpc("auto_resolve_ghosted_proofs"),
       supabase.rpc("auto_resolve_expired_oaths"),
       reconcile(supabase),
+      supabase.rpc("oath_reminders"),
     ]);
-    const success = !ghosted.error && !expired.error && !payments.failed;
+    const success = !ghosted.error && !expired.error && !payments.failed && !reminders.error;
     return NextResponse.json(
       {
         success,
         payments,
+        reminders: reminders.data ?? 0,
         resolved_ghosted_proofs: ghosted.data ?? 0,
         resolved_expired_oaths: expired.data?.resolved_count ?? 0,
         timestamp: new Date().toISOString(),

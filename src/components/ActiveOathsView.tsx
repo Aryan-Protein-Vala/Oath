@@ -1,5 +1,6 @@
 "use client";
 import { calculateHouseCut } from "@/lib/utils";
+import { ContractDetails } from "./ContractDetails";
 import OathResults from "./OathResults";
 import {consequenceLabel,consequences} from "@/lib/consequences";
 import {Reaper} from "./ui/brand";
@@ -435,12 +436,13 @@ function getActionRequired(oath: Oath, userId: string | undefined, refereeDuty: 
       };
 
       const member = currentMember;
-      const isVerifiedToday = Boolean(
+      const isVerifiedToday = oath.verification_method !== "ai" && Boolean(
         (member?.last_verified_at && isSameLocalDay(member.last_verified_at)) ||
         (isChallenger && oath.last_verified_at && isSameLocalDay(oath.last_verified_at)) ||
         mine.some((p) => p.status === "verified" && isSameLocalDay(p.reviewed_at || p.created_at))
       );
 
+      if (oath.proof_opens_at && Date.parse(oath.proof_opens_at) > now.getTime()) return null;
       if (isVerifiedToday) {
         return null; // Completed for today, on break until midnight
       }
@@ -452,7 +454,7 @@ function getActionRequired(oath: Oath, userId: string | undefined, refereeDuty: 
 
       // Single deadline oaths are only due TODAY if days === 0
       const isSingleDeadline = oath.cadence === "once" || (oath.total_days ?? 1) <= 1;
-      if (isSingleDeadline && time.days > 0) {
+      if ((isSingleDeadline || oath.verification_method === "ai") && time.days > 0) {
         return null;
       }
 
@@ -587,7 +589,8 @@ function OathCountdownCard({
   const targetDeadline = isDaily ? dailyDeadline : oath.deadline;
   const [timeState, setTimeState] = useState(() => getTimeRemaining(targetDeadline));
 
-  const latestProof = oath.proofs?.find((p) => p.status === "pending_review") || oath.proofs?.[0];
+  const latestProof = oath.proofs?.find((p) => p.status === "pending_review") ||
+    oath.proofs?.slice().sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   const hasPendingProof = Boolean(oath.proofs?.some((p) => p.status === "pending_review"));
   const hasProofToReview = Boolean(
     oath.proofs?.some((p) => p.status === "pending_review" && p.submitted_by !== user?.id)
@@ -604,7 +607,7 @@ function OathCountdownCard({
       d.getDate() === nowLocal.getDate()
     );
   };
-  const isVerifiedToday = Boolean(
+  const isVerifiedToday = oath.verification_method !== "ai" && Boolean(
     (currentMember?.last_verified_at && isSameLocalDay(currentMember.last_verified_at)) ||
     (oath.creator_id === user?.id && oath.last_verified_at && isSameLocalDay(oath.last_verified_at)) ||
     oath.proofs?.some((p) => p.submitted_by === user?.id && p.status === "verified" && isSameLocalDay(p.reviewed_at || p.created_at))
@@ -679,12 +682,15 @@ function OathCountdownCard({
           )}
         </div>
 
+      {oath.stake_amount === 0 && (oath.verification_method === "ai" || oath.oath_type !== "solo") && (
+        <ContractDetails key={oath.id + currentDay + latestProof?.status} id={oath.id} />
+      )}
       {/* Cadence progression */}
       {isMultiDay && (
         <div className="mb-6 flex flex-col items-center">
           <div className="flex flex-wrap justify-center items-center gap-1.5 mb-2 w-full px-2 lg:px-0">
             {Array.from({ length: Math.min(totalDays, 14) }).map((_, idx) => {
-              const dayNum = idx + 1;
+              const dayNum = idx + 1 + Math.max(0, Math.min(currentDay - 7, totalDays - 14));
               const isDone = dayNum < currentDay;
               const isCurrent = dayNum === currentDay;
               return (
@@ -704,7 +710,7 @@ function OathCountdownCard({
             })}
           </div>
           <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
-            DAY {currentDay} OF {totalDays} · {oath.current_streak ?? 0} DAY STREAK
+            {oath.verification_method === "ai" ? "PROOF" : "DAY"} {currentDay} OF {totalDays} · {oath.current_streak ?? 0} IN A ROW
           </p>
         </div>
       )}
@@ -848,13 +854,13 @@ function OathCountdownCard({
  ? " text-red-600 bg-red-50 dark:bg-red-950/30"
  : " text-zinc-600 dark:text-zinc-400"
  }`}>
-              {isDaily ? `Day ${currentDay} of ${totalDays} · Time left today` : "Time left"}
+              {oath.verification_method === "ai" ? (hasPendingProof ? "Proof received · Return to your assistant for review" : "Window closes in") : isDaily ? `Day ${currentDay} of ${totalDays} · Time left today` : "Time left"}
             </span>
           </div>
 
           {/* Countdown */}
           <div className="mb-6 w-full flex flex-col items-center">
-            {timeState.isExpired ? (
+            {hasPendingProof && oath.verification_method === "ai" ? <p className="font-bold">Awaiting review</p> : timeState.isExpired ? (
               <p className="text-7xl sm:text-8xl font-extrabold text-red-600 timer-display urgent-pulse tracking-tighter">
                 Expired
               </p>
@@ -874,7 +880,9 @@ function OathCountdownCard({
               </div>
             )}
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2 text-center">
-              {isDaily
+              {oath.verification_method === "ai"
+                ? [oath.proof_opens_at, dailyDeadline].filter(Boolean).map(t => new Date(t!).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })).join(" – ") + " · " + Intl.DateTimeFormat().resolvedOptions().timeZone
+                : isDaily
                 ? `Daily proof window · Resets at 12:00 AM local midnight (${Intl.DateTimeFormat().resolvedOptions().timeZone || "local"}) · Final: ${new Date(oath.deadline).toLocaleDateString()}`
                 : `Proof due ${new Date(oath.deadline).toLocaleDateString()}`}
             </p>
@@ -882,8 +890,14 @@ function OathCountdownCard({
         </>
       )}
 
+      {oath.verification_method === "ai" && latestProof?.review_note && latestProof.day_number === currentDay &&
+        ["rejected", "needs_more_proof"].includes(latestProof.status) && (
+        <p className="text-sm max-w-md mb-4 break-words">
+          <strong>Review feedback · </strong>{latestProof.review_note} Resubmit while the window is open. A second review is available once, before both the proof and review deadlines.
+        </p>
+      )}
       {/* Needs more proof alert for challenger */}
-      {needsMoreProof && (
+      {needsMoreProof && oath.verification_method !== "ai" && (
         <div className="w-full max-w-md p-3.5 mb-6 bg-red-50 dark:bg-red-950/20 text-left fade-in">
           <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold text-xs mb-1">
             <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
@@ -1015,7 +1029,20 @@ function OathCountdownCard({
 
         return (
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 w-full max-w-md px-3 sm:px-2 mt-4 sm:mt-6">
-            {isExpired && oath.status === "active" ? (
+            {oath.verification_method === "ai" ? (
+              <>
+                {hasPendingProof ? <p className="text-sm font-semibold">Ask your assistant to inspect this proof within 24 hours of submission.</p> :
+                  <button disabled={isExpired || (!!oath.proof_opens_at && now < Date.parse(oath.proof_opens_at))}
+                    className="flex items-center gap-2 px-5 py-3 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-bold disabled:opacity-60"
+                    onClick={onSubmitProof}>
+                    <Upload size={16} />
+                    {isExpired ? "Window closed" : oath.proof_opens_at && now < Date.parse(oath.proof_opens_at) ? "Opens " + new Date(oath.proof_opens_at).toLocaleString() : "Submit proof"}
+                  </button>}
+                <button className="font-bold p-3" onClick={onViewDetails}>Details</button>
+                <button className="font-bold p-3" onClick={onOpenChat}>Chat</button>
+                {!hasPendingProof && <button className="font-bold text-red-600 p-3" onClick={onForfeit}>Forfeit</button>}
+              </>
+            ) : isExpired && oath.status === "active" ? (
               <button
                 onClick={onForfeit}
                 className="flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white text-sm font-extrabold tracking-tight hover:bg-red-700 transition-colors"

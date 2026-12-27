@@ -75,9 +75,9 @@ export default async function ConnectPage({
               ))}
             <p>
               This assistant can see your goals, results and wallet balance,
-              create free oaths, invite players, and submit and judge proof for
-              your AI oaths. Reviewing evidence shares your submitted photos or
-              text with the assistant.
+              draft and create free oaths, invite players, cancel eligible free
+              oaths, and submit, review or reconsider AI proof. Your assistant
+              can inspect your photos, links, PDFs and notes.
             </p>
             <p>
               Judgments can change streaks, publish results for Public Shame or

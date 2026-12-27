@@ -356,8 +356,18 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
   }, [user, proofs]);
 
   // Check if current user has already completed today's proof and is on a break until midnight
+  const [proofClock, setProofClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (oath.verification_method !== "ai") return;
+    const timer = setInterval(() => setProofClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [oath.verification_method]);
+  const windowClosed = oath.verification_method === "ai" && (
+    (oath.proof_opens_at && proofClock < Date.parse(oath.proof_opens_at)) ||
+    proofClock >= Date.parse(oath.daily_deadline || oath.deadline)
+  );
   const userDailyState = useMemo(() => {
-    if (!user || oath.cadence !== "daily") {
+    if (!user || oath.verification_method === "ai" || oath.cadence !== "daily") {
       return { isCompletedToday: false, currentStreak: oath.current_streak ?? 0, currentDay: oath.current_day ?? 1 };
     }
 
@@ -958,7 +968,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
               <button
                 type="button"
                 onClick={() => setShowProofUploadModal(true)}
-                disabled={oath.status === "pending" || hasPendingMine || userDailyState.isCompletedToday}
+                disabled={windowClosed || oath.status === "pending" || hasPendingMine || userDailyState.isCompletedToday}
                 className="p-2.5 sm:px-4 sm:py-3 bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 font-extrabold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 flex items-center justify-center gap-1.5 min-w-[42px] min-h-[42px]"
                 title={
                   oath.status === "pending"
@@ -967,9 +977,9 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                     ? "Your proof is already uploaded and pending review"
                     : userDailyState.isCompletedToday
                     ? `Today's proof complete (Streak: ${userDailyState.currentStreak}). Day ${userDailyState.currentDay} opens at midnight.`
-                    : "Upload Daily Proof"
+                    : windowClosed ? "Outside your proof window" : "Upload proof"
                 }
-                aria-label="Upload daily proof"
+                aria-label={windowClosed ? "Outside your proof window" : "Upload proof"}
               >
                 <Camera className="w-5 h-5 shrink-0" />
                 <span className="hidden sm:inline text-xs font-extrabold">

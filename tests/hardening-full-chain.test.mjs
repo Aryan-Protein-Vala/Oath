@@ -1163,3 +1163,261 @@ test("MCP scopes, AI review, recurring windows, group creation and revocation", 
  await db.exec("delete from mcp_connections");
  await assert.rejects(call("wallet"),/Reconnect/);
 });
+
+test("MCP contract is scoped, immutable and single-use. Mixed evidence, reminders, appeal and completed day",async()=>{
+ await db.exec("update profiles set penalty_box_until=null,is_blocked=false");
+ const aud="https://oath.test/api/mcp";
+ for(const token of ['alice','bob'])await db.query("insert into mcp_connections(owner_id,client_id,redirect_uri,challenge,access_hash,resource) values ($1,'client','callback','challenge',$2,$3)",[ids[token],"contract-"+token,aud]);
+ const call=(action,args={},who="alice")=>scalar(null,"oath_mcp($1,$2,$3,$4)",["contract-"+who,aud,action,JSON.stringify(args)]);
+ const now=Date.parse((await call('clock')).server_time);
+ const date=m=>new Date(now+m*60000).toISOString();
+ const base={mode:'solo',goal:"Launch MYLO",criteria:["Working public app"],exclusions:["Waitlist only"],consequence:"anti_charity",cause:"Test cause",frequency:"once",count:1,opens_at:date(-7200),closes_at:date(45),timezone:"UTC",remind:true};
+ const draft=await call('draft',base);
+ assert.equal(draft.terms.schedule.required_submissions,1);
+ const confirm={draft_id:draft.draft_id,confirmed:true};
+ await assert.rejects(call("confirm",confirm,"bob"));
+ await assert.rejects(call("confirm",{...confirm,confirmed:false}));
+ const {oath_id}=await call("confirm",{...confirm,criteria:["Waitlist"]});
+ assert.equal((await call("confirm",confirm)).oath_id,oath_id);
+ assert.deepEqual((await call("get",{oath_id})).criteria,base.criteria);
+ await assert.rejects(call('get',{oath_id},'bob'));
+ await assert.rejects(call('cancel',{oath_id,confirmed:true}));
+ assert.equal(await scalar(ids.bob,"my_oath_contract($1)",[oath_id]),null);
+ assert.equal((await scalar(ids.alice,"my_oath_contract($1)",[oath_id])).frequency,'once');
+ await scalar(null,'oath_reminders()');
+ assert.equal(await scalar(null,'oath_reminders()'),0);
+ const inbox=()=>scalar(ids.alice,"my_oath_inbox()");
+ assert.ok((await inbox()).some(i=>i.oath_id===oath_id));
+ const {prefix}=await call('upload',{oath_id});
+ const paths=[prefix+"one.jpg",prefix+"two.jpg"];
+ for(const path of paths)await db.query("insert into storage.objects(bucket_id,name) values('oath-proofs',$1)",[path]);
+ const bundle={oath_id,paths,text:'Public launch',links:['https://example.org'],pdf:Buffer.from('%PDF-1.5\n%%EOF').toString('base64'),hashes:['one','two']};
+ await assert.rejects(call('submit',{...bundle,paths:[paths[0],'wrong']}),/attachment/);
+ const {proof_id}=await call('submit',bundle);
+ assert.ok(!(await inbox()).some(i=>i.oath_id===oath_id));
+ const evidence=await call("evidence",{oath_id});
+ for(const key of ['paths','text','links','pdf'])assert.deepEqual(evidence[key],bundle[key]);
+ const attempt={oath_id,proof_id};
+ await call('inspected',attempt);
+ const check={criterion:base.criteria[0],result:'met',reason:'Working sign-in and application visible'};
+ const verdict={...attempt,decision:'approve',reason:'Working public sign-in',findings:[check],exclusions_clear:true};
+ await assert.rejects(call('judge',{...verdict,findings:[]}),/criterion/);
+ await assert.rejects(call('judge',{...verdict,exclusions_clear:false}),/exclusion/);
+ await assert.rejects(call('judge',{...verdict,findings:[{...check,criterion:'Waitlist only'}]}),/criteria/);
+ await assert.rejects(call('judge',{...verdict,findings:[{...check,result:'missing'}]}),/criteria/);
+ const more=await call('judge',{...verdict,decision:'more',findings:[{...check,result:'uncertain'}]});
+ assert.equal(more.current_day,1);
+ await call('appeal',{...attempt,reason:'Inspect second photo please'});
+ await assert.rejects(call("judge",verdict),/Inspect/);
+ await call('inspected',attempt);
+ const result=await call("judge",verdict);
+ assert.equal(result.current_day,1);assert.equal(result.oath_status,'completed');assert.equal(result.next_window,null);
+ assert.equal((await call("get",{oath_id})).findings[0].result,'met');
+ const report=await call('report');
+ const demo=(operation,args={})=>call('demo',{operation,...args});
+ const {demo_id}=await demo('start');
+ const sample=await demo('submit',{demo_id,text:'Practice only'});
+ const review={demo_id,proof_id:sample.proof_id,decision:'approve',reason:'Demo ok'};
+ await assert.rejects(demo('judge',review));
+ await demo('inspect',{demo_id});await demo('judge',review);
+ await demo('reset',{demo_id});await assert.rejects(demo('status',{demo_id}));
+ assert.deepEqual(await call("report"),report);
+ const plan={...base,frequency:'custom',count:2,windows:[{opens_at:date(-1),closes_at:date(1)},{opens_at:date(60),closes_at:date(90),milestone:'Publish release'}]};
+ await assert.rejects(call('draft',{...plan,windows:plan.windows.slice().reverse()}));
+ const activate=async args=>call("confirm",{draft_id:(await call("draft",args)).draft_id,confirmed:true});
+ const duo={...base,mode:'duo',consequence:'rematch',remind:false,players:['@bob_user']};
+ await assert.rejects(call('draft',{...duo,players:['@missing_user']}));
+ const invite=await activate(duo);
+ assert.equal((await call('get',{oath_id:invite.oath_id},'bob')).mode,'duo');
+ assert.equal((await call('cancel',{oath_id:invite.oath_id,confirmed:true})).status,'cancelled');
+ const next=await activate(plan);
+ const nextProof=await call('submit',{...bundle,paths:[],oath_id:next.oath_id});
+ const step={proof_id:nextProof.proof_id,oath_id:next.oath_id};
+ await call('inspected',step);
+ const progress=await call('judge',{...verdict,...step});
+ assert.equal(progress.current_day,2);assert.equal(Date.parse(progress.next_window.opens_at),now+3600000);
+ assert.equal((await call('get',step)).criteria[1],'Publish release');
+ // Simulate step two opening while the previous proof was verified today.
+ const web=(user,evidence)=>scalar(user,'submit_ai_bundle($1,$2)',[step.oath_id,JSON.stringify(evidence)]);
+ const browserPath=step.oath_id+'/'+ids.alice+'/browser.png';
+ await db.query("insert into storage.objects(bucket_id,name,owner_id) values('oath-proofs',$1,$2)",[browserPath,ids.alice]);
+ const body={text:'Working launch',links:bundle.links,paths:[browserPath],pdf:bundle.pdf};
+ await assert.rejects(web(ids.alice,body),/Outside proof window/);
+ await db.query("update oaths set proof_opens_at=now()-interval '10 seconds' where id=$1",[step.oath_id]);
+ await assert.rejects(web(ids.bob,body));
+ await assert.rejects(web(ids.alice,{...body,paths:['missing']}));
+ await assert.rejects(web(ids.alice,{...body,links:['http://example.org']}));
+ await assert.rejects(web(ids.alice,{...body,pdf:'Not a PDF'}));
+ const browser=await web(ids.alice,body);
+ await assert.rejects(web(ids.alice,body));
+ const saved=await call('evidence',{oath_id:step.oath_id});
+ assert.deepEqual(saved.paths,body.paths);
+ assert.deepEqual(saved.links,body.links);
+ assert.equal(saved.pdf,body.pdf);
+ await call('inspected',{oath_id:step.oath_id,proof_id:browser.proof_id});
+ const final={...verdict,oath_id:step.oath_id,proof_id:browser.proof_id};
+ await assert.rejects(call('judge',final),/criterion/);
+ assert.equal((await call('judge',{...final,findings:[check,{...check,criterion:'Publish release'}]})).oath_status,'completed');
+ const future=await activate({...base,opens_at:date(15),frequency:'weekly',count:2});
+ assert.equal((await call("cancel",{oath_id:future.oath_id,confirmed:true})).status,'cancelled');
+});
+test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local migrations", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const sharp = require("sharp");
+  const token = "s".repeat(43);
+  const blobs = new Map();
+  const client = {
+    async rpc(name, { token_hash, audience, action, args }) {
+      assert.equal(name, "oath_mcp");
+      try {
+        return {
+          data: await scalar(null, "oath_mcp($1,$2,$3,$4)", [
+            token_hash,
+            audience,
+            action,
+            JSON.stringify(args),
+          ]),
+        };
+      } catch (error) {
+        return { error };
+      }
+    },
+    storage: {
+      from: () => ({
+        async upload(path, bytes) {
+          await db.query(
+            "insert into storage.objects(bucket_id,name) values('oath-proofs',$1)",
+            [path],
+          );
+          blobs.set(path, new Blob([bytes]));
+          return {};
+        },
+        async download(path) {
+          return { data: blobs.get(path) };
+        },
+        async remove(paths) {
+          for (const p of paths) blobs.delete(p);
+        },
+      }),
+    },
+  };
+  // Load the actual route and SDK. Substitute only the Supabase network boundary.
+  const load = (id) => {
+    if (id === "@/lib/supabase/server")
+      return { createAdminClient: () => client };
+    if (!id.startsWith("@/")) return require(id);
+    const source = require("node:fs").readFileSync(
+      "src/" + id.slice(2) + ".ts",
+      "utf8",
+    );
+    const js = ts.transpileModule(source, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        esModuleInterop: true,
+      },
+    }).outputText;
+    const exports = {};
+    new Function("require", "exports", js)(load, exports);
+    return exports;
+  };
+  const { digest, resource } = load("@/lib/mcp/oauth");
+  const { POST } = load("@/app/api/mcp/route");
+  await db.query(
+    "insert into mcp_connections(owner_id,client_id,redirect_uri,challenge,access_hash,resource) values ($1,'client','callback','challenge',$2,$3)",
+    [ids.alice, digest(token), resource],
+  );
+  const send = async (method, params = {}) => {
+    const res = await POST(
+      new Request(resource, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ id: 1, jsonrpc: "2.0", method, params }),
+      }),
+    );
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.ok(!data.error, JSON.stringify(data.error));
+    return data.result;
+  };
+  const tools = (await send("tools/list")).tools;
+  assert.equal(tools.length, 17);
+  const call = async (name, args = {}) => {
+    const result = await send("tools/call", { name, arguments: args });
+    assert.ok(!result.isError, result.content[0].text);
+    return {
+      ...JSON.parse(result.content[0].text),
+      attachments: result.content.slice(1),
+    };
+  };
+  const terms = {
+    goal: "Show a square",
+    mode: "solo",
+    consequence: "anti_charity",
+    cause: "Test cause",
+    timezone: "UTC",
+    criteria: ["A blue square"],
+    schedule: {
+      frequency: "once",
+      opens_at: new Date(Date.now() - 60000).toISOString(),
+      closes_at: new Date(Date.now() + 3600000).toISOString(),
+    },
+  };
+  const { draft_id } = await call("draft_oath", terms);
+  const { oath_id, oath_url } = await call("confirm_oath", {
+    draft_id,
+    confirmed: true,
+  });
+  assert.equal(new URL(oath_url).searchParams.get("oath"), oath_id);
+  const photo_base64 = (
+    await sharp({
+      create: { width: 64, height: 64, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer()
+  ).toString("base64");
+  const pdf_base64 = Buffer.from("%PDF-1.5\n%%EOF").toString("base64");
+  const { proof_id } = await call("submit_proof", {
+    oath_id,
+    photo_base64,
+    pdf_base64,
+    text: "A blue square",
+    links: ["https://example.org"],
+  });
+  const inspected = await call("inspect_proof", { oath_id });
+  assert.equal(inspected.text, "A blue square");
+  assert.equal(inspected.attachments[0].resource.blob, pdf_base64);
+  assert.equal(inspected.attachments[1].mimeType, "image/jpeg");
+  assert.equal(inspected.links[0], "https://example.org");
+  const result = await call("judge_proof", {
+    oath_id,
+    proof_id,
+    decision: "approve",
+    reason: "Blue square visible",
+    findings: [
+      {
+        criterion: terms.criteria[0],
+        result: "met",
+        reason: "Blue square visible",
+      },
+    ],
+  });
+  assert.equal(result.oath_status, "completed");
+  assert.equal(result.current_day, 1);
+  assert.ok(
+    (
+      await send("tools/call", { name: "get_history", arguments: {} })
+    ).content[0].text.includes(oath_url),
+  );
+  assert.ok(
+    (
+      await call("get_wallet", { currency: "INR" })
+    ).display.INR.available.includes("₹"),
+  );
+});

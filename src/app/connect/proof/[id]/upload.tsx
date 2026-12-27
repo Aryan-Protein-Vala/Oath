@@ -19,13 +19,13 @@ export default function Upload({
           Return to your assistant and ask it to review your proof before the
           24-hour review window closes.
         </p>
-        <Link href="/">My oaths</Link>
+        <Link href={`/?oath=${oath.id}`}>My oaths</Link>
       </main>
     );
   return (
     <ProofUploadModal
       oath={oath}
-      onClose={() => router.push("/")}
+      onClose={() => router.push(`/?oath=${oath.id}`)}
       onSuccess={() => setDone(true)}
     />
   );
