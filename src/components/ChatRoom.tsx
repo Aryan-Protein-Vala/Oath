@@ -814,14 +814,17 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                   <p className="text-xs font-extrabold tracking-wide leading-snug line-clamp-1 sm:line-clamp-none">
                     {canReviewPendingProof
                       ? `REVIEW REQUIRED — Proof by @${pendingSubmitterName}`
-                      : `Reviewing proof from @${pendingSubmitterName}`}
+                      : user && (pendingProofMessage?.sender_id || pendingProof?.submitted_by) === user.id
+                        ? "Your proof is awaiting review"
+                        : `Proof from @${pendingSubmitterName} awaits review`}
                   </p>
                   <button
                     type="button"
+                    aria-expanded={mobileBannerExpanded}
                     onClick={() => setMobileBannerExpanded((v) => !v)}
                     className="sm:hidden px-2 py-0.5 bg-zinc-900 text-xs font-bold flex items-center gap-1 shrink-0"
                   >
-                    <span>{mobileBannerExpanded ? "Hide" : "Review"}</span>
+                    <span>{mobileBannerExpanded ? "Hide" : canReviewPendingProof ? "Review" : "View proof"}</span>
                     {mobileBannerExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
                   </button>
                 </div>

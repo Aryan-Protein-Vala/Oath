@@ -19,7 +19,7 @@ import { parseMoney, formatCurrencyPrecise, formatRelativeTime, convertToUSD, co
 import type { Wallet, Transaction } from "@/lib/types";
 import { showToast } from "./Toast";
 import { confirmAction } from "./ConfirmationModal";
-import { useRegion, type Region } from "@/lib/region-context";
+import { useCurrencyInput, useRegion, type Region } from "@/lib/region-context";
 
 interface WalletModalProps {
   wallet: Wallet;
@@ -42,7 +42,7 @@ const TX_ICON: Record<string, React.ReactNode> = {
 
 export default function WalletModal({ wallet, transactions = [], onClose, onRefresh }: WalletModalProps) {
   const [tab, setTab] = useState<ModalTab>("overview");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useCurrencyInput();
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [paypalEmail, setPaypalEmail] = useState("");

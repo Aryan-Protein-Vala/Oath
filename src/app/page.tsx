@@ -7,6 +7,7 @@ import ActiveOathsView from "@/components/ActiveOathsView";
 import CreateOathView from "@/components/CreateOathView";
 import CommunityView from "@/components/CommunityView";
 import ProfileView from "@/components/ProfileView";
+import { Brand } from "@/components/ui/brand";
 import LandingView from "@/components/LandingView";
 import WalletModal from "@/components/WalletModal";
 import NotificationsPanel, {useInbox} from "@/components/NotificationsPanel";
@@ -83,7 +84,16 @@ export default function Home() {
     }
   }, [refreshWallet]);
 
-  if (loading || !user) return <LandingView />;
+  if (loading) {
+    return (
+      <main role="status" className="grid min-h-dvh place-content-center justify-items-center gap-5">
+        <Brand />
+        <span className="sr-only">Checking your session…</span>
+        <span aria-hidden className="h-1 w-16 rounded-full bg-red-600 motion-safe:animate-pulse" />
+      </main>
+    );
+  }
+  if (!user) return <LandingView />;
 
   if (!isMockMode() && (!profile || !wallet)) {
     return (

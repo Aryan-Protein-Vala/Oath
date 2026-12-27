@@ -20,7 +20,7 @@ import { formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/
 import { showToast } from "./Toast";
 import { confirmAction } from "./ConfirmationModal";
 import type { Wallet } from "@/lib/types";
-import { useRegion } from "@/lib/region-context";
+import { useCurrencyInput, useRegion } from "@/lib/region-context";
 
 interface DuoChallengeModalProps {
   wallet: Wallet;
@@ -32,7 +32,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
   const [step, setStep] = useState<"setup" | "invite" | "done">("setup");
   const [statement, setStatement] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [stake, setStake] = useState("");
+  const [stake, setStake] = useCurrencyInput();
   const [opponentUsername, setOpponentUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [oathId, setOathId] = useState<string | null>(null);

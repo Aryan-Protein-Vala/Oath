@@ -1975,7 +1975,10 @@ export async function passDailyWork(oathId: string, note?: string, proofId?: str
   notifyDataUpdated();
   return { error: null, data };
 }
-export async function searchUsersByUsername(query: string): Promise<Array<{ id: string; username: string; display_name?: string }>> {
+
+export const USERNAME_SEARCH_LIMIT = 8;
+
+export async function searchUsersByUsername(query: string, signal?: AbortSignal): Promise<Array<{ id: string; username: string; display_name?: string }>> {
   if (isMockMode()) {
     const q = query.toLowerCase();
     const demoCandidates = [
@@ -1989,11 +1992,13 @@ export async function searchUsersByUsername(query: string): Promise<Array<{ id: 
     return demoCandidates.filter(u => u.username.toLowerCase().startsWith(q));
   }
   const supabase = createClient();
-  const { data } = await supabase
+  const request = supabase
     .from("profiles")
     .select("id, username, display_name")
-    .ilike("username", `${query}%`)
-    .limit(5);
+    .ilike("username", `${query.replace(/[\\_%]/g, "\\$&")}%`)
+    .order("username")
+    .limit(USERNAME_SEARCH_LIMIT);
+  const { data } = await (signal ? request.abortSignal(signal) : request);
   return data || [];
 }
 

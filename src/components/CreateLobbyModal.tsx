@@ -4,7 +4,7 @@ import { X, Users, DollarSign, Calendar, Target, Plus, Shield, AlertTriangle, Ch
 import { createOath } from "@/lib/data-hooks";
 import { showToast } from "./Toast";
 import { formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/utils";
-import { useRegion } from "@/lib/region-context";
+import { useCurrencyInput, useRegion } from "@/lib/region-context";
 
 interface CreateLobbyModalProps {
   walletBalance: number;
@@ -15,7 +15,7 @@ interface CreateLobbyModalProps {
 
 export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClose, onCreated }: CreateLobbyModalProps) {
   const [statement, setStatement] = useState("");
-  const [stakeAmount, setStakeAmount] = useState("");
+  const [stakeAmount, setStakeAmount] = useCurrencyInput();
   const [deadline, setDeadline] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [submitting, setSubmitting] = useState(false);

@@ -1,7 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { formatCurrency as utilsFormatCurrency } from "./utils";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import { convertToUSD, convertToLocal, parseMoney, formatCurrency as utilsFormatCurrency } from "./utils";
 
 export type Region = "global" | "in";
 
@@ -23,48 +23,45 @@ export function RegionProvider({ children }: { children: React.ReactNode }) {
   const [region, setRegionState] = useState<Region>("global");
   const [isInitializing, setIsInitializing] = useState(true);
 
+  const pendingDetection = useRef<AbortController | null>(null);
+
   useEffect(() => {
-    // 1. If user previously chose a region preference, prioritize it unconditionally
-    try {
-      const saved = typeof window !== "undefined" ? (localStorage.getItem("oath_region") as Region | null) : null;
-      if (saved === "global" || saved === "in") {
-        setRegionState(saved);
-        setIsInitializing(false);
-        return;
-      }
-    } catch {
-      // Ignore localStorage read errors in private browsing
-    }
-
-    const detectRegion = async () => {
+    const controller = new AbortController();
+    pendingDetection.current = controller;
+    const detectRegion = async (): Promise<Region> => {
       try {
-        // 2. Instant Timezone Check (Zero latency, no rate limits)
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") {
-          setRegionState("in");
-          return;
-        }
-        
-        // 3. Fallback to IP check if timezone isn't strictly India
-        const res = await fetch("https://ipapi.co/json/");
-        const data = await res.json();
-        if (data.country_code === "IN" || data.country === "IN") {
-          setRegionState("in");
-        } else {
-          setRegionState("global");
-        }
-      } catch (err) {
-        console.error("Failed to detect region:", err);
-        setRegionState("global");
-      } finally {
-        setIsInitializing(false);
+        const saved = localStorage.getItem("oath_region");
+        if (saved === "global" || saved === "in") return saved;
+      } catch {
+        // Storage is optional in private browsing.
       }
-    };
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return "in";
 
-    detectRegion();
+      const res = await fetch("https://ipapi.co/json/", { signal: controller.signal });
+      if (!res.ok) return "global";
+      const data = await res.json();
+      return data.country_code === "IN" || data.country === "IN" ? "in" : "global";
+    };
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setIsInitializing(false);
+    }, 4000);
+    void detectRegion().catch(() => "global" as const).then((detected) => {
+      window.clearTimeout(timeout);
+      if (controller.signal.aborted) return;
+      setRegionState(detected);
+      setIsInitializing(false);
+    });
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
 
   const setRegion = (newRegion: Region) => {
+    pendingDetection.current?.abort();
+    setIsInitializing(false);
     setRegionState(newRegion);
     try {
       if (typeof window !== "undefined") {
@@ -88,4 +85,15 @@ export function RegionProvider({ children }: { children: React.ReactNode }) {
 
 export function useRegion() {
   return useContext(RegionContext);
+}
+
+// Keep the original input so switching back never compounds rounding.
+export function useCurrencyInput() {
+  const { region } = useRegion();
+  const [draft, setDraft] = useState({ raw: "", region });
+  const usd = convertToUSD(parseMoney(draft.raw), draft.region);
+  const value = region === draft.region
+    ? draft.raw
+    : usd > 0 ? convertToLocal(usd, region).toFixed(2) : "";
+  return [value, (raw: string) => setDraft({ raw, region })] as const;
 }

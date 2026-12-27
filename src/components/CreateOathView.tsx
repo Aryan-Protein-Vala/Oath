@@ -2,7 +2,7 @@
 
 import { PhotoField } from "./SocialRansom";
 import { useState, useEffect, useRef } from "react";
-import { createOath, searchUsersByUsername, isMockMode } from "@/lib/data-hooks";
+import { createOath, searchUsersByUsername, USERNAME_SEARCH_LIMIT, isMockMode } from "@/lib/data-hooks";
 import {
   Zap,
   User,
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { OathType, VerificationMethod } from "@/lib/types";
 import { calculateHouseCut, stakeWithFee, formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/utils";
-import { useRegion } from "@/lib/region-context";
+import { useCurrencyInput, useRegion } from "@/lib/region-context";
 import { useAuth } from "@/lib/auth-context";
 import {choices,consequences} from "@/lib/consequences";
 import {SquadSize} from "./ui/squad-size";
@@ -60,7 +60,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
   const [verificationMethod, setVerificationMethod] = useState<VerificationMethod>("nominee");
   const [groupMode, setGroupMode] = useState<"weakest_link" | "survival">("survival");
   const [maxPlayers, setMaxPlayers] = useState<number>(4);
-  const [stakeAmount, setStakeAmount] = useState("");
+  const [stakeAmount, setStakeAmount] = useCurrencyInput();
   const [deadline, setDeadline] = useState("");
   const [cadence, setCadence] = useState<"daily" | "once">("daily");
   const [dare, setDare] = useState("");
@@ -69,11 +69,9 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
   const [socialPhone, setSocialPhone] = useState("");
   const [socialMessage, setSocialMessage] = useState("");
   const [nomineeEmail, setNomineeEmail] = useState("");
-  const [nomineeSuggestions, setNomineeSuggestions] = useState<{ id?: string; username: string; display_name?: string }[]>([]);
   const [showNomineeSuggestions, setShowNomineeSuggestions] = useState(false);
   const [antiCharityCause, setAntiCharityCause] = useState("Opposing Political Party");
   const [opponentUsername, setOpponentUsername] = useState("");
-  const [opponentSuggestions, setOpponentSuggestions] = useState<{ id?: string; username: string; display_name?: string }[]>([]);
   const [showOpponentSuggestions, setShowOpponentSuggestions] = useState(false);
   const [opponentId, setOpponentId] = useState("");
   const [squadMembers, setSquadMembers] = useState<{ id: string; username: string; display_name?: string }[]>([]);
@@ -90,59 +88,12 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
   const isOverBudget = isFinancial && totalChargedUsd > walletBalance;
 
   const [submitting, setSubmitting] = useState(false);
-  const selectedFromDropdownRef = useRef(false);
-
-  useEffect(() => {
-    if (verificationMethod !== "nominee") return;
-    if (selectedFromDropdownRef.current) {
-      selectedFromDropdownRef.current = false;
-      return;
-    }
-
-    const query = nomineeEmail.replace(/^@+/, "").trim();
-    const isEmailFormat = nomineeEmail.includes("@") && nomineeEmail.indexOf("@") > 0 && nomineeEmail.includes(".");
-
-    let cancelled=false;
-    const timer = setTimeout(async () => {
-      if (query.length < 1 || isEmailFormat) {
-        setNomineeSuggestions([]);
-        setShowNomineeSuggestions(false);
-        return;
-      }
-      const results = await searchUsersByUsername(query);
-      if(cancelled)return;
-      const filtered = results.filter(
-        (u) => u.id !== user?.id && u.username.toLowerCase() !== user?.user_metadata?.username?.toLowerCase()
-      );
-      setNomineeSuggestions(filtered);
-      setShowNomineeSuggestions(filtered.length > 0);
-    }, 300);
-
-    return () => { cancelled=true; clearTimeout(timer); };
-  }, [nomineeEmail, verificationMethod, user]);
-
-  useEffect(() => {
-    if (oathType !== "duo" && oathType !== "squad") return;
-    if (selectedFromDropdownRef.current) {
-      selectedFromDropdownRef.current = false;
-      return;
-    }
-    const query = opponentUsername.replace(/^@+/, "").trim();
-    let cancelled=false;
-    const timer = setTimeout(async () => {
-      if (query.length < 1) {
-        setOpponentSuggestions([]);
-        setShowOpponentSuggestions(false);
-        return;
-      }
-      const results = await searchUsersByUsername(query);
-      if(cancelled)return;
-      const filtered = results.filter((u) => u.id !== user?.id && (oathType!=="squad"||!squadMembers.some(member=>member.id===u.id)));
-      setOpponentSuggestions(filtered);
-      setShowOpponentSuggestions(filtered.length > 0);
-    }, 300);
-    return () => { cancelled=true; clearTimeout(timer); };
-  }, [opponentUsername, oathType, user?.id,squadMembers]);
+  const nomineeSuggestions = useUsernameMatches(
+    showNomineeSuggestions && verificationMethod === "nominee" ? nomineeEmail : ""
+  ).filter(u => u.id !== user?.id && u.username.toLowerCase() !== user?.user_metadata?.username?.toLowerCase());
+  const opponentSuggestions = useUsernameMatches(
+    showOpponentSuggestions && oathType !== "solo" ? opponentUsername : ""
+  ).filter(u => u.id !== user?.id && (oathType !== "squad" || !squadMembers.some(m => m.id === u.id)));
 
   const handleAddSquadMember = (u: { id?: string; username: string; display_name?: string }) => {
     if (u.id === user?.id) {
@@ -157,7 +108,6 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
       setSquadMembers(prev => prev.length>=maxPlayers-1||prev.some(m=>m.id===u.id)?prev:[...prev,{id:u.id||"",username:u.username,display_name:u.display_name}]);
       setOpponentUsername("");
       setShowOpponentSuggestions(false);
-      setOpponentSuggestions([]);
     }
   };
 
@@ -389,8 +339,6 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     if (oathType !== "solo") {
                       setOpponentUsername("");
                       setOpponentId("");
-                      selectedFromDropdownRef.current=false;
-                      setOpponentSuggestions([]);
                       setShowOpponentSuggestions(false);
                       if(!choices["solo"].includes(consequenceType)) setConsequenceType("fiat");
                     }
@@ -407,8 +355,6 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     if (oathType !== "duo") {
                       setOpponentUsername("");
                       setOpponentId("");
-                      selectedFromDropdownRef.current=false;
-                      setOpponentSuggestions([]);
                       setShowOpponentSuggestions(false);
                       if(!choices["duo"].includes(consequenceType)) setConsequenceType("fiat");
                     }
@@ -425,8 +371,6 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     if (oathType !== "squad") {
                       setOpponentUsername("");
                       setOpponentId("");
-                      selectedFromDropdownRef.current=false;
-                      setOpponentSuggestions([]);
                       setShowOpponentSuggestions(false);
                       if(!choices["squad"].includes(consequenceType)) setConsequenceType("fiat");
                     }
@@ -474,14 +418,14 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                   </span>
                 </div>
                 <div className="flex gap-2">
-                  <div className="relative flex-1 min-w-0">
+                  <div className="relative flex-1 min-w-0" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setShowOpponentSuggestions(false)}}>
                     <input
                       type="text"
                       value={opponentUsername}
                       onChange={(e) => {
-                        selectedFromDropdownRef.current = false;
                         setOpponentId("");
                         setOpponentUsername(e.target.value);
+                        setShowOpponentSuggestions(true);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && oathType === "squad") {
@@ -489,8 +433,10 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                           handleAddFromInput();
                         }
                       }}
-                      onFocus={() => { if (opponentSuggestions.length > 0) setShowOpponentSuggestions(true); }}
-                      onBlur={() => setTimeout(() => setShowOpponentSuggestions(false), 200)}
+                      onFocus={event => {
+                        setShowOpponentSuggestions(true);
+                        event.currentTarget.scrollIntoView({ block: "center", behavior: "instant" });
+                      }}
                       placeholder={oathType === "squad" ? "Search @username to invite" : "@username"}
                       className="w-full px-3.5 py-3 text-base sm:text-sm bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none transition-colors"
                     />
@@ -498,7 +444,6 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     {showOpponentSuggestions && opponentSuggestions.length > 0 && (
                       <div
                         onMouseDown={(e) => e.preventDefault()}
-                        onTouchStart={(e) => e.preventDefault()}
                         className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#0a0a0f] z-30 max-h-40 overflow-y-auto"
                       >
                         {opponentSuggestions.map((u) => (
@@ -510,11 +455,9 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                               if (oathType === "squad") {
                                 handleAddSquadMember(u);
                               } else {
-                                selectedFromDropdownRef.current = true;
                                 setOpponentUsername("@" + u.username);
                                 setOpponentId(u.id || "");
                                 setShowOpponentSuggestions(false);
-                                setOpponentSuggestions([]);
                               }
                             }}
                           >
@@ -701,10 +644,13 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     type="text"
                     value={nomineeEmail}
                     onChange={(e) => {
-                      selectedFromDropdownRef.current = false;
                       setNomineeEmail(e.target.value);
+                      setShowNomineeSuggestions(true);
                     }}
-                    onFocus={() => { if (nomineeSuggestions.length > 0) setShowNomineeSuggestions(true); }}
+                    onFocus={event => {
+                      setShowNomineeSuggestions(true);
+                      event.currentTarget.scrollIntoView({ block: "center", behavior: "instant" });
+                    }}
 
                     placeholder="@username"
                     className="w-full px-3.5 py-3 text-base sm:text-sm bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none transition-colors"
@@ -720,10 +666,8 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                           type="button"
                           className="w-full text-left px-3 min-h-11 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center justify-between"
                           onClick={() => {
-                            selectedFromDropdownRef.current = true;
                             setNomineeEmail("@" + u.username);
                             setShowNomineeSuggestions(false);
-                            setNomineeSuggestions([]);
                           }}
                         >
                           <span className="font-bold text-zinc-950 dark:text-zinc-100 text-sm">@{u.username}</span>
@@ -1193,4 +1137,34 @@ function TypeButton({
       </div>
     </div>
   );
+}
+
+type Matches = Awaited<ReturnType<typeof searchUsersByUsername>>;
+
+// Scope suggestions to this picker. Only trust a complete prefix result for narrowing.
+function useUsernameMatches(raw: string) {
+  const prefix = raw.trim().replace(/^@+/, "").toLowerCase();
+  const query = /^[a-z0-9_]{1,24}$/.test(prefix) ? prefix : "";
+  const [cache, setCache] = useState<Map<string, Matches>>(() => new Map());
+  const exact = cache.get(query);
+  const parent = Array.from(cache.keys()).reverse().find(key => query.startsWith(key));
+  const previous = parent ? cache.get(parent) : undefined;
+  const complete = !!exact || (!!previous && previous.length < USERNAME_SEARCH_LIMIT);
+
+  useEffect(() => {
+    if (!query || complete) return;
+    const controller = new AbortController();
+    void searchUsersByUsername(query, controller.signal).then(rows => {
+      if (controller.signal.aborted || !rows.length) return;
+      setCache(old => {
+        const next = new Map(old);
+        if (next.size >= 32) next.delete(next.keys().next().value!);
+        return next.set(query, rows);
+      });
+    });
+    return () => controller.abort();
+  }, [query, complete]);
+
+  if (!query) return [];
+  return exact ?? previous?.filter(u => u.username.toLowerCase().startsWith(query)) ?? [];
 }
