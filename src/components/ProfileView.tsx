@@ -1,4 +1,5 @@
 "use client";
+import { usePenaltyBox } from "@/lib/client-time";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -34,19 +35,13 @@ export default function ProfileView({ profile, wallet, transactions, onSignOut }
   const { region, setRegion } = useRegion();
   const { resolvedTheme, setTheme } = useTheme();
   const [showEditUsernameModal, setShowEditUsernameModal] = useState(false);
-  const isPenaltyBoxActive = !!profile.penalty_box_until && new Date(profile.penalty_box_until).getTime() > Date.now();
+  const isPenaltyBoxActive = usePenaltyBox(profile.penalty_box_until);
   const lossStreak = profile.loss_streak ?? 0;
 
   const resolvedOaths = profile.oaths_completed + profile.oaths_failed;
   const completionRate = resolvedOaths > 0
     ? Math.round((profile.oaths_completed / resolvedOaths) * 100)
     : 0;
-
-  const winLossRatio = profile.oaths_failed > 0
-    ? (profile.oaths_completed / profile.oaths_failed).toFixed(1)
-    : profile.oaths_completed > 0
-    ? `${profile.oaths_completed}.0`
-    : "0.0";
 
   const reputationTier =
     profile.reputation_score >= 80

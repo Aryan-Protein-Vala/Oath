@@ -1,6 +1,7 @@
 "use client";
+import { useMounted } from "@/lib/client-time";
 
-import { useState, useEffect } from "react";
+
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import {
@@ -13,11 +14,7 @@ import {
 
 export default function ContactSuccessPage() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   return (
     <div className="support min-h-[100dvh] w-full bg-zinc-50 dark:bg-[#09090b] text-zinc-950 dark:text-zinc-50 flex flex-col font-sans transition-colors duration-200">

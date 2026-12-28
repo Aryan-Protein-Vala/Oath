@@ -6,7 +6,7 @@ import { use, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Swords, Check, Calendar, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
-import { formatCurrency, formatCurrencyPrecise } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { isDemoSession, useAuth } from "@/lib/auth-context";
 import { getMockOaths, acceptDuoChallenge, cancelPendingOath } from "@/lib/data-hooks";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -19,7 +19,7 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
   const resolvedParams = use(params);
   const oathId = resolvedParams.id;
   const router = useRouter();
-  const { user, wallet, refreshWallet } = useAuth();
+  const { user, refreshWallet } = useAuth();
   const { region } = useRegion();
 
   const [oath, setOath] = useState<Oath | null>(null);

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
@@ -38,15 +39,12 @@ export default function Error({
             <RefreshCw className="w-4 h-4" />
             Try Again
           </button>
-          <button
-            onClick={() => {
-              window.location.href = "/";
-            }}
+          <Link href="/"
             className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-zinc-700 dark:text-zinc-300 text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
           >
             <Home className="w-4 h-4" />
             Return Home
-          </button>
+          </Link>
         </div>
 
         {error.digest && (

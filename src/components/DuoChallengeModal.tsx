@@ -1,4 +1,5 @@
 "use client";
+import { isFutureDeadline } from "@/lib/client-time";
 
 import {ArrowRight as VectorArrow} from "lucide-react";
 import { calculateHouseCut, stakeWithFee } from "@/lib/utils";
@@ -67,7 +68,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
     } else {
       deadlineDate = new Date(deadline);
     }
-    if (deadlineDate.getTime() <= Date.now()) {
+    if (!isFutureDeadline(deadlineDate)) {
       showToast("Deadline must be in the future.", "error");
       return;
     }

@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 import { calculateHouseCut } from "@/lib/utils";
 import { ContractDetails } from "./ContractDetails";
 import OathResults from "./OathResults";
@@ -7,7 +8,7 @@ import {Reaper} from "./ui/brand";
 
 import { useState, useEffect } from "react";
 import { ChevronRight, User, Users, Upload, Eye, XCircle, Shield, AlertTriangle, X, Copy, ExternalLink, Check, Loader2, MessageSquare, Clock, Lock } from "lucide-react";
-import type { Oath, ProofStatus } from "@/lib/types";
+import type { Oath } from "@/lib/types";
 import { getTimeRemaining, padZero, formatCurrency as utilsFormatCurrency, formatRelativeTime } from "@/lib/utils";
 import { useRegion } from "@/lib/region-context";
 import { useAuth } from "@/lib/auth-context";
@@ -81,15 +82,8 @@ export default function ActiveOathsView({ initialOathId, oaths, loading = false,
   const [mobileShowDetail, setMobileShowDetail] = useState(!!initialOathId);
 
   // Selected oath lookup
-  const selectedOath = oaths.find((o) => o.id === selectedOathId) || filteredOaths[0] || oaths[0] || null;
+  const selectedOath = filteredOaths.find((o) => o.id === selectedOathId) ?? filteredOaths[0] ?? null;
 
-  useEffect(() => {
-    if (!selectedOathId && filteredOaths.length > 0) {
-      setSelectedOathId(filteredOaths[0].id);
-    } else if (selectedOathId && !oaths.some((o) => o.id === selectedOathId)) {
-      setSelectedOathId(filteredOaths.length > 0 ? filteredOaths[0].id : null);
-    }
-  }, [oaths, filteredOaths, selectedOathId]);
 
   if (results) return <OathResults target={results.target} back={()=>{setResults(null);setMobileShowDetail(false)}}/>;
   if (loading && oaths.length === 0) {
@@ -558,10 +552,6 @@ function OathCountdownCard({
   onViewDetails,
   onOpenChat,
   onForfeit,
-  onPeerReview,
-  onPassTodayWork,
-  onRequestMoreProof,
-  onRejectProof,
   onAcceptChallenge,
 }: {
   oath: Oath;
@@ -618,7 +608,6 @@ function OathCountdownCard({
     oath.oath_type === "duo" &&
     (oath.opponent_id === user?.id || (oath.opponent?.username && oath.opponent.username === profile?.username)) &&
     oath.creator_id !== user?.id;
-  const isDuoCreator = oath.oath_type === "duo" && oath.creator_id === user?.id;
   const isSquadInvitedMember = (oath.oath_type === "squad" || oath.oath_type === "lobby") &&
     Boolean(oath.members?.some((m) => m.user_id === user?.id && m.status === "invited"));
 
@@ -1517,7 +1506,7 @@ function PeerReviewModal({
 
             {isImage && proof?.proof_url && (
               <div className="overflow-hidden bg-black flex items-center justify-center max-h-72">
-                <img
+                <NextImage unoptimized width={960} height={720}
                   src={proof.proof_url}
                   alt="Opponent proof"
                   className="max-h-72 w-full object-contain"
@@ -1697,7 +1686,7 @@ function RefereeReviewModal({
             </div>
             {isImg && proof.proof_url && (
               <div className="bg-black/5 dark:bg-black/40 overflow-hidden max-h-48 flex items-center justify-center">
-                <img
+                <NextImage unoptimized width={960} height={720}
                   src={proof.proof_url}
                   alt="Submitted proof"
                   className="max-h-48 max-w-full object-contain cursor-pointer hover:opacity-95"

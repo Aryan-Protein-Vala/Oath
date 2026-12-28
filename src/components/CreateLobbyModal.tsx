@@ -1,3 +1,4 @@
+import { usePenaltyBox, isFutureDeadline } from "@/lib/client-time";
 import { stakeWithFee, calculateHouseCut } from "@/lib/utils";
 import { useState } from "react";
 import { X, Users, DollarSign, Calendar, Target, Plus, Shield, AlertTriangle, Check } from "lucide-react";
@@ -21,7 +22,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
   const [submitting, setSubmitting] = useState(false);
   const { region } = useRegion();
 
-  const isPenaltyBoxActive = !!penaltyBoxUntil && new Date(penaltyBoxUntil).getTime() > Date.now();
+  const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
 
   const stakeNum = parseMoney(stakeAmount);
   const stakeUsd = convertToUSD(stakeNum, region);
@@ -57,7 +58,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
     } else {
       deadlineDate = new Date(deadline);
     }
-    if (deadlineDate.getTime() <= Date.now()) {
+    if (!isFutureDeadline(deadlineDate)) {
       showToast("Deadline must be in the future.", "error");
       return;
     }

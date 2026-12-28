@@ -1,5 +1,7 @@
 "use client";
+import NextImage from "next/image";
 
+import { mergeMessages } from "@/lib/chat-order";
 import { calculateHouseCut } from "@/lib/utils";
 import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import {
@@ -27,6 +29,7 @@ import { confirmAction } from "./ConfirmationModal";
 import { isNomineeRefereeForOath } from "./ActiveOathsView";
 import ProofUploadModal from "./ProofUploadModal";
 import {
+  signProofUrls,
   passDailyWork,
   requestMoreProof,
   peerReviewProof,
@@ -53,7 +56,11 @@ const isVideo = (url: string) =>
 const isLink = (url: string) =>
   Boolean(url && /^https?:\/\//i.test(url));
 
-export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProps) {
+export default function ChatRoom(props: ChatRoomProps) {
+  return <Room key={props.oath.id} {...props} />;
+}
+
+function Room({ oath, onClose, onProofUpdated }: ChatRoomProps) {
   const { user, profile } = useAuth();
   const { region } = useRegion();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -71,7 +78,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
   const [reviewNote, setReviewNote] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const isDuoOpponent =
     oath.oath_type === "duo" &&
@@ -109,7 +116,9 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
     }
   };
 
+  const proofRevision = useRef(0);
   const fetchProofs = useCallback(async () => {
+    const revision = ++proofRevision.current;
     if (isMockMode()) {
       const oaths = getMockOaths();
       const current = oaths.find((o) => o.id === oath.id);
@@ -126,7 +135,8 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       .order("created_at", { ascending: false });
 
     if (!error && data) {
-      setProofs(data as unknown as Proof[]);
+      const signed = await signProofUrls(data as unknown as Proof[]);
+      if (revision === proofRevision.current) setProofs(signed);
     }
   }, [oath.id, supabase]);
 
@@ -147,23 +157,39 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       return;
     }
 
-    const { data, error } = await supabase
-      .from("messages")
-      .select("*, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)")
-      .eq("oath_id", oath.id)
-      .order("created_at", { ascending: true });
-
-    if (!error && data) {
-      setMessages(data as unknown as Message[]);
-      scrollToBottom();
+    let before: number | undefined;
+    const history: Message[] = [];
+    for (;;) {
+      let query = supabase.from("messages")
+        .select("*, sender:profiles!messages_sender_id_fkey(id, username, display_name, avatar_url)")
+        .eq("oath_id", oath.id)
+        .order("message_seq", { ascending: false })
+        .limit(500);
+      if (before !== undefined) query = query.lt("message_seq", before);
+      const { data, error } = await query;
+      if (error) {
+        showToast("Could not load chat history. Reopen chat to retry.", "error");
+        break;
+      }
+      const batch = data as unknown as Message[];
+      history.push(...batch);
+      before = batch.at(-1)?.message_seq;
+      if (batch.length < 500 || before == null) break;
     }
+    setMessages(prev => mergeMessages(prev, history));
+    scrollToBottom();
     setLoading(false);
   }, [oath.id, supabase]);
 
   useEffect(() => {
     if (!user) return;
-    fetchMessages();
-    fetchProofs();
+    let live = true;
+    queueMicrotask(() => {
+      if (live) {
+        void fetchMessages();
+        void fetchProofs();
+      }
+    });
 
     if (isMockMode()) {
       const handleDataUpdate = () => {
@@ -171,7 +197,10 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
         fetchMessages();
       };
       window.addEventListener("oath_data_updated", handleDataUpdate);
-      return () => window.removeEventListener("oath_data_updated", handleDataUpdate);
+      return () => {
+        live = false;
+        window.removeEventListener("oath_data_updated", handleDataUpdate);
+      };
     }
 
     const channel = supabase
@@ -202,17 +231,18 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
               }
             }
           }
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === incoming.id)) return prev;
-            return [...prev, incoming];
-          });
+          if (!live) return;
+          setMessages(prev => mergeMessages(prev, [incoming]));
           scrollToBottom();
           if (incoming.type === "proof" || incoming.type === "system") {
             fetchProofs();
           }
         }
       )
-      .subscribe();
+      .subscribe(status => {
+        // Catch inserts between opening the room and joining, including reconnects.
+        if (live && status === "SUBSCRIBED") void fetchMessages();
+      });
 
     const proofChannel = supabase
       .channel(`chat:proofs:${oath.id}`)
@@ -239,6 +269,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       .subscribe();
 
     return () => {
+      live = false;
       supabase.removeChannel(channel);
       supabase.removeChannel(proofChannel);
     };
@@ -408,7 +439,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
     if (isMockMode()) {
       const mockMsg: Message = {
-        id: `msg-${Date.now()}`,
+        id: crypto.randomUUID(),
         oath_id: oath.id,
         sender_id: user.id,
         content,
@@ -423,21 +454,10 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       };
       const cur = getMockMessages(oath.id);
       setMockMessages(oath.id, [...cur, mockMsg]);
-      setMessages((prev) => [...prev, mockMsg]);
+      setMessages(prev => mergeMessages(prev, [mockMsg]));
       return;
     }
 
-    try {
-      await supabase.from("messages").insert({
-        oath_id: oath.id,
-        sender_id: user.id,
-        content,
-        type: "system",
-        proof_id: proofId,
-      });
-    } catch (e) {
-      console.warn("Could not post system chat message:", e);
-    }
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -449,7 +469,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
 
     if (isMockMode()) {
       const mockMsg: Message = {
-        id: `msg-${Date.now()}`,
+        id: crypto.randomUUID(),
         oath_id: oath.id,
         sender_id: user.id,
         content,
@@ -463,7 +483,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       };
       const cur = getMockMessages(oath.id);
       setMockMessages(oath.id, [...cur, mockMsg]);
-      setMessages((prev) => [...prev, mockMsg]);
+      setMessages(prev => mergeMessages(prev, [mockMsg]));
       scrollToBottom();
       return;
     }
@@ -475,11 +495,14 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
       type: "text",
     };
 
-    const { error } = await supabase.from("messages").insert(newMessage);
+    const { data, error } = await supabase.from("messages").insert(newMessage).select("*").single();
     if (error) {
-      console.error("Message send error:", error);
+      setInputText(draft => draft || content);
       showToast(error.message, "error");
+      return;
     }
+    setMessages(prev => mergeMessages(prev, [data as Message]));
+    scrollToBottom();
   };
 
   const handlePassProof = async (msgOrProof?: Message | Proof) => {
@@ -657,9 +680,11 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                 const isMsgPending = isMessagePendingProof(msg);
                 const proofStatus = linkedProof?.status || (isMsgPending ? "pending_review" : "verified");
                 const canReviewThisProof = canReview(msg.sender_id) && proofStatus === "pending_review";
-                const isImg = isImage(msg.content);
-                const isVid = isVideo(msg.content);
-                const isLnk = isLink(msg.content);
+                const media = linkedProof?.proof_url || "";
+                const statement = media || linkedProof?.proof_text || (msg.proof_id ? "Proof submitted" : msg.content);
+                const isImg = isImage(media);
+                const isVid = isVideo(media);
+                const isLnk = isLink(media);
 
                 return (
                   <div key={msg.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"} w-full`}>
@@ -672,36 +697,36 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                       <div className="flex flex-col gap-2.5 w-full">
                         {/* Media or link or text description */}
                         {isImg ? (
-                          <img
-                            src={msg.content}
+                          <NextImage unoptimized width={960} height={720}
+                            src={media}
                             alt="Proof"
                             className="max-w-full max-h-56 sm:max-h-72 object-contain rounded bg-black/40"
                           />
                         ) : isVid ? (
                           <video
-                            src={msg.content}
+                            src={media}
                             controls
                             className="max-w-full max-h-56 sm:max-h-72 rounded bg-black/40"
                           />
                         ) : isLnk ? (
                           <a
-                            href={msg.content}
+                            href={media}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-2.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/30 rounded text-xs font-bold transition-colors break-all"
                           >
                             <ExternalLink className="w-4 h-4 shrink-0" />
-                            <span>{msg.content}</span>
+                            <span>Open proof</span>
                           </a>
                         ) : (
                           <div className="p-3 bg-zinc-100 dark:bg-zinc-950/70 rounded text-xs text-zinc-900 dark:text-zinc-200">
                             <p className="font-bold text-xs text-zinc-500 mb-1">Proof Report / Statement:</p>
-                            <p className="italic leading-relaxed whitespace-pre-wrap">&ldquo;{msg.content}&rdquo;</p>
+                            <p className="italic leading-relaxed whitespace-pre-wrap">&ldquo;{statement}&rdquo;</p>
                           </div>
                         )}
 
                         {/* Optional context note from proof record */}
-                        {linkedProof?.proof_text && linkedProof.proof_text !== msg.content && (
+                        {linkedProof?.proof_text && linkedProof.proof_text !== statement && (
                           <p className="text-xs italic text-zinc-400 dark:text-zinc-300 px-1 pl-2">
                             &ldquo;{linkedProof.proof_text}&rdquo;
                           </p>
@@ -856,7 +881,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                       <span className="text-xs font-bold text-zinc-400 block">Submitted Evidence:</span>
                       {isImg && p.proof_url && (
                         <div className="flex items-center gap-2">
-                          <img
+                          <NextImage unoptimized width={80} height={56}
                             src={p.proof_url}
                             alt="Proof preview"
                             className="h-14 w-20 object-cover cursor-pointer hover:opacity-80"
@@ -1058,7 +1083,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
                     <span className="text-xs font-bold text-zinc-500 block">Evidence under review:</span>
                     {isImg && p.proof_url && (
                       <div className="flex items-center gap-2">
-                        <img
+                        <NextImage unoptimized width={96} height={64}
                           src={p.proof_url}
                           alt="Proof preview"
                           className="h-16 w-24 object-cover cursor-pointer hover:opacity-80"
@@ -1146,7 +1171,7 @@ export default function ChatRoom({ oath, onClose, onProofUpdated }: ChatRoomProp
             >
               <X className="w-6 h-6" />
             </button>
-            <img
+            <NextImage unoptimized width={1600} height={1200}
               src={lightboxUrl}
               alt="Proof preview"
               className="max-h-[90vh] max-w-[90vw] object-contain shadow-2xl"

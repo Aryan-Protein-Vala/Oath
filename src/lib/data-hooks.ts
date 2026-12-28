@@ -286,7 +286,9 @@ export function useOaths() {
           }
           return true;
         });
-        setOaths(activeFiltered);
+        const signed = await signProofUrls(activeFiltered.flatMap(o => o.proofs ?? []));
+        const byId = new Map(signed.map(p => [p.id, p]));
+        setOaths(activeFiltered.map(o => ({ ...o, proofs: o.proofs?.map(p => byId.get(p.id) ?? p) })));
       }
     } catch (err) {
       console.error("useOaths unexpected error:", err);
@@ -384,7 +386,7 @@ export function useSquadLobbies() {
           supabase.from("proofs").select("*").in("oath_id", oathIds),
           supabase.from("votes").select("proof_id,oath_id,voter_id,vote").in("oath_id", oathIds),
         ]) : [{ data: [] }, { data: [] }];
-        const proofRows = proofs ?? [];
+        const proofRows = await signProofUrls((proofs ?? []) as Proof[]);
         const voteRows = votes ?? [];
         setLobbies(oathRows.map((oath) => ({
           ...oath,
@@ -546,6 +548,18 @@ export function useTransactions() {
   return { transactions, loading, refresh: loadData };
 }
 
+// Keep private paths out of image tags. Sign only the rows returned by RLS.
+export async function signProofUrls(proofs: Proof[]): Promise<Proof[]> {
+  const privatePath = (url?: string): url is string => !!url && !/^(https?:|blob:|data:)/i.test(url);
+  const paths = [...new Set(proofs.map(p => p.proof_url).filter(privatePath))];
+  if (!paths.length) return proofs;
+  const { data } = await createClient().storage.from("oath-proofs").createSignedUrls(paths, 3600);
+  const urls = new Map(data?.map(item => [item.path, item.signedUrl]));
+  return proofs.map(p => privatePath(p.proof_url)
+    ? { ...p, proof_url: urls.get(p.proof_url) || undefined }
+    : p);
+}
+
 // ---- useProofs — fetch proofs for an oath ----
 export function useProofs(oathId: string) {
   const [proofs, setProofs] = useState<Proof[]>([]);
@@ -571,12 +585,7 @@ export function useProofs(oathId: string) {
       if (error || !data) {
         setProofs([]);
       } else {
-        const withSignedUrls = await Promise.all((data as Proof[]).map(async (proof) => {
-          if (!proof.proof_url || /^https?:|^blob:|^data:/i.test(proof.proof_url)) return proof;
-          const { data: signed, error: signedError } = await supabase.storage.from("oath-proofs").createSignedUrl(proof.proof_url, 60 * 60);
-          return { ...proof, proof_url: signedError ? undefined : signed?.signedUrl };
-        }));
-        setProofs(withSignedUrls);
+        setProofs(await signProofUrls(data as Proof[]));
       }
     } catch {
       setProofs([]);
@@ -982,19 +991,7 @@ export async function submitProof(data: {
   });
   if (error || !proofId) return { error: error?.message ?? "Proof submission failed" };
 
-  // Post proof directly into chat messages so peers and referees see it in chat
-  try {
-    await supabase.from("messages").insert({
-      oath_id: data.oath_id,
-      sender_id: user.id,
-      content: data.proof_url || data.proof_text || "Submitted Daily Proof",
-      type: "proof",
-      proof_id: proofId,
-    });
-  } catch (msgErr) {
-    console.warn("Could not insert chat message for proof:", msgErr);
-  }
-
+  // The proof RPC writes its chat message in the same transaction.
   notifyDataUpdated();
   return {
     proof: {

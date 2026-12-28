@@ -1,4 +1,6 @@
 "use client";
+import NextImage from "next/image";
+import { usePenaltyBox } from "@/lib/client-time";
 import { stakeWithFee, calculateHouseCut } from "@/lib/utils";
 import {Reaper} from "./ui/brand";
 
@@ -47,7 +49,7 @@ export default function LobbiesView({ squads, wallet, penaltyBoxUntil, onJoined,
   // Strictly filter for public lobbies only (groups with oath_type === 'lobby')
   const lobbies = squads.filter((s) => s.oath_type === "lobby");
 
-  const isPenaltyBoxActive = !!penaltyBoxUntil && new Date(penaltyBoxUntil).getTime() > Date.now();
+  const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
   const selectedSquad = lobbies.find((s) => s.id === selectedSquadId) || null;
 
   return (
@@ -305,7 +307,6 @@ function SquadCard({
 
 function SquadDetail({
   squad,
-  wallet,
   penaltyBoxUntil,
   onClose,
   onJoined,
@@ -325,7 +326,7 @@ function SquadDetail({
   const [requestingMoreProof, setRequestingMoreProof] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  const isPenaltyBoxActive = !!penaltyBoxUntil && new Date(penaltyBoxUntil).getTime() > Date.now();
+  const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -582,7 +583,7 @@ function SquadDetail({
 
                 {isImage && proof?.proof_url && (
                   <div className="overflow-hidden bg-black flex items-center justify-center max-h-[40vh] lg:max-h-60 mb-2.5">
-                    <img
+                    <NextImage unoptimized width={960} height={720}
                       src={proof.proof_url}
                       alt="Submitted proof evidence"
                       className="max-h-[40vh] lg:max-h-60 w-full object-contain"

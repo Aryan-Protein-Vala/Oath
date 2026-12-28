@@ -1,4 +1,5 @@
 "use client";
+import { usePenaltyBox, isFutureDeadline } from "@/lib/client-time";
 
 import { PhotoField } from "./SocialRansom";
 import { useState, useEffect, useRef } from "react";
@@ -57,9 +58,7 @@ interface CreateOathViewProps {
 export default function CreateOathView({ proposal, walletBalance, onOathCreated, penaltyBoxUntil }: CreateOathViewProps) {
   const { user } = useAuth();
   const { region, formatCurrency: formatRegionCurrency } = useRegion();
-  const isPenaltyBoxActive = Boolean(
-    penaltyBoxUntil && new Date(penaltyBoxUntil).getTime() > Date.now()
-  );
+  const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
 
   // Step wizard state (1: The Oath & Mode, 2: Schedule & Verification, 3: Stakes & Consequences)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -179,7 +178,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
     }
 
     const deadlineDate = scheduled();
-    if (!Number.isFinite(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
+    if (!isFutureDeadline(deadlineDate)) {
       showToast("Deadline must be in the future.", "error");
       return;
     }
@@ -753,7 +752,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                     return;
                   }
                   const deadlineDate = scheduled();
-                  if (!Number.isFinite(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
+                  if (!isFutureDeadline(deadlineDate)) {
                     showToast("Deadline must be in the future.", "error");
                     return;
                   }

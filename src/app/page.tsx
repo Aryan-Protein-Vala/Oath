@@ -1,4 +1,5 @@
 "use client";
+import { usePenaltyBox } from "@/lib/client-time";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -107,6 +108,7 @@ export default function Home() {
     return () => { cancelled = true };
   }, [loading, userId, oathsLoading, router]);
 
+  const isPenaltyBoxActive = usePenaltyBox((profile ?? mockProfile).penalty_box_until);
   if (loading) {
     return (
       <main role="status" className="grid min-h-dvh place-content-center justify-items-center gap-5">
@@ -148,9 +150,7 @@ export default function Home() {
     router.push("/");
   };
 
-  const isPenaltyBoxActive = Boolean(
-    activeProfile?.penalty_box_until && new Date(activeProfile.penalty_box_until).getTime() > Date.now()
-  );
+
 
   const isGoogleUser = Boolean(
     user &&

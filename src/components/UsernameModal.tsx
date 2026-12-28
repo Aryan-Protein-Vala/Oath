@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { UserCheck, AlertCircle, Loader2, Check, X, Shield, LogOut } from "lucide-react";
 import { checkUsernameAvailable, updateUsername } from "@/lib/data-hooks";
 import { useAuth } from "@/lib/auth-context";
@@ -13,98 +13,54 @@ interface UsernameModalProps {
   mode: "google_onboarding" | "edit_profile";
 }
 
-export default function UsernameModal({
-  isOpen,
+export default function UsernameModal(props: UsernameModalProps) {
+  return props.isOpen ? <UsernameForm key={props.mode + props.currentUsername} {...props} /> : null;
+}
+
+function UsernameForm({
   onClose,
   currentUsername = "",
   mode,
 }: UsernameModalProps) {
   const { signOut, refreshProfile } = useAuth();
-  const [usernameInput, setUsernameInput] = useState("");
+  const [usernameInput, setUsernameInput] = useState(mode === "edit_profile" ? currentUsername : "");
   const [loading, setLoading] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [availability, setAvailability] = useState<{
-    status: "idle" | "available" | "taken" | "invalid";
+  const [result, setResult] = useState<{
+    handle: string;
+    status: "available" | "taken";
     message: string;
-  }>({ status: "idle", message: "" });
-  const checkTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (mode === "edit_profile" && currentUsername) {
-        setUsernameInput(currentUsername);
-      } else {
-        setUsernameInput("");
-      }
-      setAvailability({ status: "idle", message: "" });
-    }
-  }, [isOpen, mode, currentUsername]);
-
+  } | null>(null);
   const cleanHandle = usernameInput.trim().toLowerCase().replace(/^@+/, "");
+  const unchanged = mode === "edit_profile" && cleanHandle === currentUsername.toLowerCase();
+  const invalid = cleanHandle.length < 3 ? "Must be at least 3 characters."
+    : cleanHandle.length > 24 ? "Cannot exceed 24 characters."
+    : !/^[a-z0-9_]+$/.test(cleanHandle) ? "Only lowercase letters, numbers, and underscores allowed." : "";
+  const availability = !cleanHandle || unchanged
+    ? { status: "idle", message: unchanged ? "This is your current handle." : "" }
+    : invalid ? { status: "invalid", message: invalid }
+    : result?.handle === cleanHandle ? result : null;
+  const checking = availability === null;
 
-  // Real-time debounced availability check
   useEffect(() => {
-    if (checkTimeoutRef.current) {
-      clearTimeout(checkTimeoutRef.current);
-    }
-
-    if (!cleanHandle) {
-      setAvailability({ status: "idle", message: "" });
-      setChecking(false);
-      return;
-    }
-
-    if (cleanHandle.length < 3) {
-      setAvailability({ status: "invalid", message: "Must be at least 3 characters." });
-      setChecking(false);
-      return;
-    }
-
-    if (cleanHandle.length > 24) {
-      setAvailability({ status: "invalid", message: "Cannot exceed 24 characters." });
-      setChecking(false);
-      return;
-    }
-
-    if (!/^[a-z0-9_]+$/.test(cleanHandle)) {
-      setAvailability({
-        status: "invalid",
-        message: "Only lowercase letters, numbers, and underscores allowed.",
-      });
-      setChecking(false);
-      return;
-    }
-
-    if (mode === "edit_profile" && cleanHandle === currentUsername.toLowerCase()) {
-      setAvailability({ status: "idle", message: "This is your current handle." });
-      setChecking(false);
-      return;
-    }
-
-    setChecking(true);
-    checkTimeoutRef.current = setTimeout(async () => {
+    if (!checking) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
       const { available, error } = await checkUsernameAvailable(cleanHandle);
-      setChecking(false);
-      if (available) {
-        setAvailability({ status: "available", message: "Available!" });
-      } else {
-        setAvailability({
-          status: "taken",
-          message: error || "Username is already taken.",
-        });
-      }
+      if (!cancelled) setResult({
+        handle: cleanHandle,
+        status: available ? "available" : "taken",
+        message: available ? "Available!" : error || "Username is already taken.",
+      });
     }, 350);
-
     return () => {
-      if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
+      cancelled = true;
+      clearTimeout(timer);
     };
-  }, [cleanHandle, mode, currentUsername]);
-
-  if (!isOpen) return null;
+  }, [checking, cleanHandle]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (availability.status === "invalid" || availability.status === "taken" || checking) {
+    if (!cleanHandle || availability?.status === "invalid" || availability?.status === "taken" || checking) {
       return;
     }
 
@@ -118,7 +74,8 @@ export default function UsernameModal({
     setLoading(false);
 
     if (!res.success) {
-      setAvailability({
+      setResult({
+        handle: cleanHandle,
         status: "taken",
         message: res.error || "Failed to set username.",
       });
@@ -135,8 +92,8 @@ export default function UsernameModal({
     cleanHandle.length >= 3 &&
     cleanHandle.length <= 24 &&
     /^[a-z0-9_]+$/.test(cleanHandle) &&
-    availability.status !== "taken" &&
-    availability.status !== "invalid" &&
+    availability?.status !== "taken" &&
+    availability?.status !== "invalid" &&
     !checking &&
     !(mode === "edit_profile" && cleanHandle === currentUsername.toLowerCase());
 
@@ -220,9 +177,9 @@ export default function UsernameModal({
               <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                 {checking ? (
                   <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />
-                ) : availability.status === "available" ? (
+                ) : availability?.status === "available" ? (
                   <Check className="w-4 h-4 text-emerald-600" />
-                ) : availability.status === "taken" || availability.status === "invalid" ? (
+                ) : availability?.status === "taken" || availability?.status === "invalid" ? (
                   <AlertCircle className="w-4 h-4 text-red-600" />
                 ) : null}
               </div>
@@ -234,21 +191,21 @@ export default function UsernameModal({
                 <p className="text-xs font-bold text-zinc-500 flex items-center gap-1.5">
                   <Loader2 className="w-3 h-3 animate-spin" /> Checking availability...
                 </p>
-              ) : availability.message ? (
+              ) : availability?.message ? (
                 <p
                   className={`text-xs font-bold flex items-center gap-1.5 ${
-                    availability.status === "available"
+                    availability?.status === "available"
                     ? "text-emerald-600 dark:text-emerald-400"
-                    : availability.status === "taken" || availability.status === "invalid"
+                    : availability?.status === "taken" || availability?.status === "invalid"
                     ? "text-red-600 dark:text-red-400"
                     : "text-zinc-500"
                   }`}
                 >
-                  {availability.status === "available" && <Check className="w-3 h-3" />}
-                  {(availability.status === "taken" || availability.status === "invalid") && (
+                  {availability?.status === "available" && <Check className="w-3 h-3" />}
+                  {(availability?.status === "taken" || availability?.status === "invalid") && (
                     <AlertCircle className="w-3 h-3" />
                   )}
-                  {availability.message}
+                  {availability?.message}
                 </p>
               ) : (
                 <p className="text-xs text-zinc-400">

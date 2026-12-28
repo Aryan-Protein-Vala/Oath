@@ -1,8 +1,9 @@
 "use client";
+import { useMounted } from "@/lib/client-time";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import { useTheme } from "next-themes";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -61,40 +62,25 @@ const TOPICS = [
 ];
 
 export default function ContactPage() {
-  const router = useRouter();
+
   const { user, profile } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
+  const [enteredUsername, setUsername] = useState<string>();
+  const username = enteredUsername ?? (profile?.username ? `@${profile.username}` : "");
+  const [enteredEmail, setEmail] = useState<string>();
+  const email = enteredEmail ?? user?.email ?? "";
   const [topic, setTopic] = useState("bug");
   const [message, setMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nextUrl, setNextUrl] = useState("/contact/success");
+  const nextUrl = mounted ? window.location.origin + "/contact/success" : "/contact/success";
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window !== "undefined") {
-      setNextUrl(`${window.location.origin}/contact/success`);
-    }
-  }, []);
-
-  // Auto-fill username and email from auth state
-  useEffect(() => {
-    if (profile?.username && !username) {
-      setUsername(`@${profile.username}`);
-    }
-    if (user?.email && !email) {
-      setEmail(user.email);
-    }
-  }, [profile, user, username, email]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {

@@ -139,7 +139,8 @@ before(async () => {
     "202610010006_ensure_storage_bucket.sql",
     "202610010007_dynamic_quorum_votes_needed.sql",
     "202610020001_verification_cadence_and_anti_ghosting.sql",
-    "202610020002_brutal_peer_failure_no_duffer_debt.sql"
+    "202610020002_brutal_peer_failure_no_duffer_debt.sql",
+    "202612280002_chat_order.sql"
   ];
 
   for (const file of migrationFiles) {
@@ -339,6 +340,8 @@ test("Real User Journey 6: Multi-User Chat with Attachments, RLS Protection & Qu
   await asUser(ids.squadMember1, "SELECT public.join_squad($1, 50)", [oathId]);
   await asUser(ids.squadMember2, "SELECT public.join_squad($1, 50)", [oathId]);
 
+  // A transaction gives all three messages the same server timestamp.
+  await db.exec("begin");
   // 2. Chat Conversation: Creator posts a motivation message
   await asUser(ids.creator, `INSERT INTO public.messages (oath_id, sender_id, content, type) VALUES ($1, $2, 'Sprint starts today team!', 'text')`, [oathId, ids.creator]);
 
@@ -351,16 +354,19 @@ test("Real User Journey 6: Multi-User Chat with Attachments, RLS Protection & Qu
   const proofUrl = `https://qvgurpvacaubiqyvclzc.supabase.co/storage/v1/object/public/oath-proofs/${proofPath}`;
   await asUser(ids.squadMember1, `INSERT INTO public.messages (oath_id, sender_id, content, type) VALUES ($1, $2, $3, 'proof')`, [oathId, ids.squadMember1, proofUrl]);
 
+  await db.exec("commit");
   // 3. Verify chat messages can be read by participants with sender profiles joined
   const messages = (await asUser(ids.creator, `
-    SELECT m.id, m.content, m.type, p.username AS sender_username
+    SELECT m.id, m.created_at, m.message_seq, m.content, m.type, p.username AS sender_username
     FROM public.messages m
     JOIN public.profiles p ON p.id = m.sender_id
     WHERE m.oath_id = $1
-    ORDER BY m.created_at ASC
+    ORDER BY m.message_seq ASC
   `, [oathId])).rows;
 
   assert.equal(messages.length, 3);
+  assert.equal(new Set(messages.map(m => String(m.created_at))).size, 1);
+  assert.equal(new Set(messages.map(m => m.message_seq)).size, 3);
   assert.equal(messages[0].sender_username, "creator");
   assert.equal(messages[0].content, "Sprint starts today team!");
   assert.equal(messages[1].sender_username, "member1");

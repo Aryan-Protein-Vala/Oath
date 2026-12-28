@@ -178,6 +178,7 @@ export interface ToastMessage {
 }
 
 export interface Message {
+  message_seq?: number;
   id: string;
   oath_id: string;
   sender_id: string;

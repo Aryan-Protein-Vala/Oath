@@ -1,9 +1,8 @@
 "use client";
 
 import { wallOutcome } from "@/lib/utils";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Zap,
   CheckCircle2,
@@ -20,13 +19,11 @@ import {
   useSquadLobbies,
   useWall,
   useTransactions,
-  isMockMode,
   passDailyWork,
   requestMoreProof,
   peerReviewProof,
-  submitProof
 } from "@/lib/data-hooks";
-import { Oath, Proof, ProofStatus } from "@/lib/types";
+import { Oath } from "@/lib/types";
 import { formatCurrency, getTimeRemaining } from "@/lib/utils";
 import { showToast } from "@/components/Toast";
 import { confirmAction } from "@/components/ConfirmationModal";
@@ -38,10 +35,9 @@ import WalletModal from "@/components/WalletModal";
 type SimplifiedTab = "dashboard" | "create" | "community";
 
 export default function SimplifiedPage() {
-  const router = useRouter();
   const { user, profile, wallet, refreshWallet } = useAuth();
   const { oaths, refresh: refreshOaths } = useOaths();
-  const { lobbies, refresh: refreshLobbies } = useSquadLobbies();
+  const { lobbies } = useSquadLobbies();
   const { entries: shameEntries } = useWall("shame");
   const { entries: honorEntries } = useWall("honor");
   const { transactions } = useTransactions();
@@ -49,7 +45,6 @@ export default function SimplifiedPage() {
   const [activeTab, setActiveTab] = useState<SimplifiedTab>("dashboard");
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [chatOath, setChatOath] = useState<Oath | null>(null);
-  const [proofOath, setProofOath] = useState<Oath | null>(null);
 
   // Review modal state
   const [reviewModal, setReviewModal] = useState<{
@@ -63,7 +58,7 @@ export default function SimplifiedPage() {
   const [communityTab, setCommunityTab] = useState<"lobbies" | "shame" | "honor">("lobbies");
 
   // Filter oaths by role
-  const isRefereeForOath = (oath: Oath): boolean => {
+  const isRefereeForOath = React.useCallback((oath: Oath): boolean => {
     if (!user) return false;
     if (oath.creator_id === user.id) return false;
     if (oath.oath_type === "solo") {
@@ -88,7 +83,7 @@ export default function SimplifiedPage() {
     }
     if (oath.oath_type === "duo" && oath.opponent_id === user.id) return true;
     return false;
-  };
+  }, [user, profile?.username]);
 
   // Categorize oaths into Two Lanes:
   // Lane 1: Action Required (Your Turn)
@@ -159,7 +154,7 @@ export default function SimplifiedPage() {
     });
 
     return { actionRequiredOaths: actionRequired, inFlightOaths: inFlight };
-  }, [oaths, user]);
+  }, [oaths, user, isRefereeForOath]);
 
   // Handle pass work
   const handlePassTodayWork = async (oath: Oath) => {
