@@ -26,7 +26,7 @@ import {
   Check
 } from "lucide-react";
 import type { OathType, VerificationMethod } from "@/lib/types";
-import { formatCurrency, parseMoney } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { useCurrencyInput, useRegion } from "@/lib/region-context";
 import { useAuth } from "@/lib/auth-context";
 import {choices,consequences} from "@/lib/consequences";
@@ -103,7 +103,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
 
   const isFinancial = consequenceType === "fiat";
 
-  const stakeNum = parseMoney(stakeAmount);
+  const stakeNum = quote.amount;
   const stakeUsd = quote.stakeUsd;
   const multiplier = 1;
   const totalStakeUsd = isFinancial ? stakeUsd * multiplier : 0;
@@ -169,7 +169,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
         return;
       }
       if (isOverBudget) {
-        showToast(`Insufficient funds. You need ${formatRegionCurrency(totalChargedUsd)} (${formatRegionCurrency(totalStakeUsd)} stake + 10% platform fee) for this ${oathType} oath.`, "error");
+        showToast(`Insufficient funds. You need ${quote.formatStake(totalChargedUsd)} (${quote.formatStake(totalStakeUsd)} stake + 10% platform fee) for this ${oathType} oath.`, "error");
         return;
       }
     }
@@ -254,10 +254,10 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
           <span className="block max-h-24 overflow-auto">{statementWithCause}</span>
           {oathType} · {cadence} · {deadlineDate.toLocaleString()} ({Intl.DateTimeFormat().resolvedOptions().timeZone})
           <br/>Review by {verificationMethod === "nominee" ? nomineeEmail : verificationMethod === "peer" ? opponentUsername : "squad quorum"}.
-          <br/>{formatRegionCurrency(totalStakeUsd)} at risk + {formatRegionCurrency(protocolFeeUsd)} non-refundable fee.
-          <br/>Wallet debit {formatRegionCurrency(totalChargedUsd)} ({formatCurrency(totalChargedUsd,"global")} USD).
+          <br/>{quote.formatStake(totalStakeUsd)} at risk + {quote.formatStake(protocolFeeUsd)} non-refundable fee.
+          <br/>Wallet debit {quote.formatStake(totalChargedUsd)} ({formatCurrency(totalChargedUsd,"global")} USD).
         </span>,
-        confirmLabel: "Pay " + formatRegionCurrency(totalChargedUsd) + " and create",
+        confirmLabel: "Pay " + quote.formatStake(totalChargedUsd) + " and create",
         cancelLabel: "Keep editing",
       });
       if (!accepted) { setSubmitting(false); return; }
@@ -892,6 +892,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                   />
                 </div>
                 {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
+                {quote.estimate && <p className="text-xs mt-2" role="status">{quote.estimate}</p>}
                 <div className="flex items-center justify-between mt-2">
                   <span
                     className={`text-xs font-bold ${
@@ -908,21 +909,21 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                   <div className="mt-3 p-2.5 bg-zinc-100 dark:bg-zinc-900 text-xs space-y-1">
                     <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                       <span>Base Escrow Stake {multiplier > 1 ? `(${multiplier}x pot)` : ""}:</span>
-                      <span className="font-bold text-zinc-900 dark:text-zinc-100">{formatRegionCurrency(totalStakeUsd)}</span>
+                      <span className="font-bold text-zinc-900 dark:text-zinc-100">{quote.formatStake(totalStakeUsd)}</span>
                     </div>
                     <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                       <span>Platform Fee (+10% upfront):</span>
-                      <span className="font-bold text-amber-600 dark:text-amber-400">+{formatRegionCurrency(protocolFeeUsd)}</span>
+                      <span className="font-bold text-amber-600 dark:text-amber-400">+{quote.formatStake(protocolFeeUsd)}</span>
                     </div>
                     <div className="pt-1 flex justify-between font-bold text-zinc-950 dark:text-zinc-50">
                       <span>Total Charged from Wallet:</span>
                       <span className={isOverBudget ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"}>
-                        {formatRegionCurrency(totalChargedUsd)}
+                        {quote.formatStake(totalChargedUsd)}
                       </span>
                     </div>
                     <div className="text-xs text-zinc-500 dark:text-zinc-400 pt-0.5 leading-normal flex items-start gap-1">
                       <Check className="w-3 h-3 text-zinc-500 shrink-0 mt-0.5" />
-                      <span>Non-refundable 10% platform fee is retained by Oath. Winners receive 100% of their escrow pot ({formatRegionCurrency(totalStakeUsd)}). If you fail, your stake is lost and the 10% fee stays with Oath.</span>
+                      <span>Non-refundable 10% platform fee is retained by Oath. Winners receive 100% of their escrow pot ({quote.formatStake(totalStakeUsd)}). If you fail, your stake is lost and the 10% fee stays with Oath.</span>
                     </div>
                   </div>
                 )}
@@ -934,7 +935,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                       type="button"
                       onClick={() => setStakeAmount(amount.toString())}
                       className={`px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-bold transition-colors ${
-                        stakeNum === amount
+                        !quote.estimate && stakeNum === amount
                         ? " bg-zinc-950 text-white dark:text-zinc-200 dark:bg-zinc-800"
                         : " text-zinc-700 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-200"
                       }`}
@@ -983,7 +984,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                       <>
                         {" "}or I lose{" "}
                         <span className={`font-extrabold ${isOverBudget ? "text-red-500" : "text-zinc-950 dark:text-zinc-50"}`}>
-                          {formatRegionCurrency(totalStakeUsd)}
+                          {quote.formatStake(totalStakeUsd)}
                         </span>
                         .
                       </>
@@ -1037,7 +1038,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                 <div className="flex items-center gap-2 mb-4 p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 font-bold">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span className="text-xs leading-tight">
-                    Total required of {formatRegionCurrency(totalChargedUsd)} ({formatRegionCurrency(totalStakeUsd)} stake + 10% platform fee) exceeds wallet balance ({formatRegionCurrency(walletBalance)}). Deposit more funds.
+                    Total required of {quote.formatStake(totalChargedUsd)} ({quote.formatStake(totalStakeUsd)} stake + 10% platform fee) exceeds wallet balance ({formatRegionCurrency(walletBalance)}). Deposit more funds.
                   </span>
                 </div>
               )}
@@ -1067,7 +1068,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                       : isPenaltyBoxActive
                       ? "Locked in Penalty Box"
                       : isFinancial
-                      ? proposal ? "Review payment" : `Pay ${formatRegionCurrency(totalChargedUsd)} & Create Oath`
+                      ? proposal ? "Review payment" : `Pay ${quote.formatStake(totalChargedUsd)} & Create Oath`
                       : "Create Oath"}
                   </span>
                 </button>

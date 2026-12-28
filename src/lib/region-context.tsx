@@ -96,5 +96,10 @@ export function useCurrencyInput(initial?: {raw:string;region:Region}) {
   const value = region === draft.region
     ? draft.raw
     : usd > 0 ? convertToLocal(usd, region).toFixed(2) : "";
-  return [value, (raw: string) => setDraft({ raw, region }), quote] as const;
+  // Round only the converted estimate. Itemizing converted parts can add an extra cent.
+  const formatStake = (amountUsd: number) => utilsFormatCurrency(amountUsd, draft.region);
+  const estimate = region !== draft.region && usd > 0
+    ? `Approx. ${utilsFormatCurrency(quote.totalUsd, region)} including the fee. Stake set in ${quote.currency}. Edit the amount to switch to ${region === "in" ? "INR" : "USD"}.`
+    : null;
+  return [value, (raw: string) => setDraft({ raw, region }), { ...quote, formatStake, estimate }] as const;
 }

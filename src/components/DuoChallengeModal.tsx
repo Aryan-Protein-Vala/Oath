@@ -16,7 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { createDuoChallenge, cancelDuoChallenge } from "@/lib/data-hooks";
-import { formatCurrency, parseMoney } from "@/lib/utils";
+
 import { showToast } from "./Toast";
 import { confirmAction } from "./ConfirmationModal";
 import type { Wallet } from "@/lib/types";
@@ -48,7 +48,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const stakeNum = parseMoney(stake);
+  const stakeNum = quote.amount;
   const stakeUsd = quote.stakeUsd;
   const feeUsd = quote.feeUsd;
   const totalUsd = quote.totalUsd;
@@ -213,6 +213,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
                   />
                 </div>
                 {stake && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
+                {quote.estimate && <p className="text-xs mt-2" role="status">{quote.estimate}</p>}
                 {isOverBudget && (
                   <p className="text-xs text-red-500 font-bold mt-1">Over budget</p>
                 )}
@@ -247,8 +248,8 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mb-1.5 font-bold">Preview</p>
                 <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
                   Both players lock an individual stake of{" "}
-                  <span className="font-bold text-zinc-950 dark:text-zinc-100">{formatCurrency(stakeUsd, region)}</span>.
-                  Each pays {formatCurrency(totalUsd, region)} including a non-refundable fee of {formatCurrency(feeUsd, region)}. Complete the oath to get the stake back.
+                  <span className="font-bold text-zinc-950 dark:text-zinc-100">{quote.formatStake(stakeUsd)}</span>.
+                  Each pays {quote.formatStake(totalUsd)} including a non-refundable fee of {quote.formatStake(feeUsd)}. Complete the oath to get the stake back.
                 </p>
               </div>
             )}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { X, Users, DollarSign, Calendar, Target, Plus, Shield, AlertTriangle, Check } from "lucide-react";
 import { createOath } from "@/lib/data-hooks";
 import { showToast } from "./Toast";
-import { formatCurrency, parseMoney } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import { useCurrencyInput, useRegion } from "@/lib/region-context";
 
 interface CreateLobbyModalProps {
@@ -23,7 +23,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
 
   const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
 
-  const stakeNum = parseMoney(stakeAmount);
+  const stakeNum = quote.amount;
   const stakeUsd = quote.stakeUsd;
   const feeUsd = quote.feeUsd;
   const totalChargedUsd = quote.totalUsd;
@@ -147,6 +147,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
                 />
               </div>
                 {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
+                {quote.estimate && <p className="text-xs mt-2" role="status">{quote.estimate}</p>}
             </div>
             <div>
               <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-2 flex items-center gap-2">
@@ -182,16 +183,16 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
             <div className="p-3 bg-zinc-100 dark:bg-zinc-900 text-xs space-y-1">
               <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                 <span>Buy-in Escrow Stake:</span>
-                <span className="font-bold text-zinc-900 dark:text-zinc-100">{formatCurrency(stakeUsd, region)}</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">{quote.formatStake(stakeUsd)}</span>
               </div>
               <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                 <span>Platform Fee (+10% upfront):</span>
-                <span className="font-bold text-amber-600 dark:text-amber-400">+{formatCurrency(feeUsd, region)}</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">+{quote.formatStake(feeUsd)}</span>
               </div>
               <div className="pt-1 flex justify-between font-bold text-zinc-950 dark:text-zinc-50">
                 <span>Total Charged from Wallet:</span>
                 <span className={isOverBudget ? "text-red-500" : "text-emerald-600 dark:text-emerald-400"}>
-                  {formatCurrency(totalChargedUsd, region)}
+                  {quote.formatStake(totalChargedUsd)}
                 </span>
               </div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 pt-0.5 leading-relaxed flex items-start gap-1">
@@ -203,7 +204,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
           
           {isOverBudget && (
             <p className="text-xs text-red-600 dark:text-red-500">
-              Insufficient balance. You need {formatCurrency(totalChargedUsd, region)} ({formatCurrency(stakeUsd, region)} stake + 10% platform fee).
+              Insufficient balance. You need {quote.formatStake(totalChargedUsd)} ({quote.formatStake(stakeUsd)} stake + 10% platform fee).
             </p>
           )}
         </div>
@@ -218,7 +219,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
             {submitting ? "Opening Lobby..." : isPenaltyBoxActive ? "Locked in Penalty Box" : (
               <>
                 <Plus className="w-4 h-4" />
-                Lock {formatCurrency(totalChargedUsd, region)} & Launch Lobby
+                Lock {quote.formatStake(totalChargedUsd)} & Launch Lobby
               </>
             )}
           </button>
