@@ -627,6 +627,7 @@ function validateNonNegativeAmount(amount: unknown): number | null {
 
 // ---- createOath — create oath + lock escrow ----
 export async function createOath(data: {
+  stakeLinkId?: string;
   oath_statement: string;
   deadline: string;
   oath_type: OathType;
@@ -796,7 +797,7 @@ export async function createOath(data: {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const { data: oathId, error } = await supabase.rpc("create_oath_with_stake", {
+  const form = {
     p_oath_statement: data.oath_statement,
     p_deadline: data.deadline,
     p_oath_type: data.oath_type,
@@ -816,7 +817,10 @@ export async function createOath(data: {
     p_opponent_ids: data.opponent_ids ?? null,
     p_cadence: data.cadence ?? "daily",
     p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-  });
+  };
+  const { data: oathId, error } = data.stakeLinkId
+    ? await supabase.rpc("create_from_stake_link", { target: data.stakeLinkId, form })
+    : await supabase.rpc("create_oath_with_stake", form);
   if (error || !oathId) return { error: error?.message ?? "Oath creation failed" };
 
   const { data: oath, error: readError } = await supabase

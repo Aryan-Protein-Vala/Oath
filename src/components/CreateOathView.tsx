@@ -29,19 +29,32 @@ import { useCurrencyInput, useRegion } from "@/lib/region-context";
 import { useAuth } from "@/lib/auth-context";
 import {choices,consequences} from "@/lib/consequences";
 import {SquadSize} from "./ui/squad-size";
+import { confirmAction } from "./ConfirmationModal";
 import { showToast } from "./Toast";
 
 function localDate(date:Date){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 }
 
+export interface StakeProposal {
+  id: string;
+  goal: string;
+  amount: string;
+  currency: "INR" | "USD";
+  deadline: string;
+  expires_at: string;
+  cadence: "once" | "daily";
+  mode: "solo" | "duo" | "squad";
+}
+
 interface CreateOathViewProps {
+  proposal?: StakeProposal;
   walletBalance: number;
   onOathCreated?: () => void;
   penaltyBoxUntil?: string | null;
 }
 
-export default function CreateOathView({ walletBalance, onOathCreated, penaltyBoxUntil }: CreateOathViewProps) {
+export default function CreateOathView({ proposal, walletBalance, onOathCreated, penaltyBoxUntil }: CreateOathViewProps) {
   const { user } = useAuth();
   const { region, formatCurrency: formatRegionCurrency } = useRegion();
   const isPenaltyBoxActive = Boolean(
@@ -54,15 +67,26 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
   useEffect(()=>{scrollPanel.current?.scrollTo({top:0});},[currentStep]);
 
   // Form state
-  const [oathStatement, setOathStatement] = useState("");
-  const [oathType, setOathType] = useState<OathType>("solo");
+  const [oathStatement, setOathStatement] = useState(proposal?.goal ?? "");
+  const [oathType, setOathType] = useState<OathType>(proposal?.mode ?? "solo");
   const [consequenceType, setConsequenceType] = useState<keyof typeof consequences>("fiat");
-  const [verificationMethod, setVerificationMethod] = useState<VerificationMethod>("nominee");
+  const [verificationMethod, setVerificationMethod] = useState<VerificationMethod>(proposal?.mode === "duo" ? "peer" : proposal?.mode === "squad" ? "quorum" : "nominee");
   const [groupMode, setGroupMode] = useState<"weakest_link" | "survival">("survival");
   const [maxPlayers, setMaxPlayers] = useState<number>(4);
-  const [stakeAmount, setStakeAmount] = useCurrencyInput();
-  const [deadline, setDeadline] = useState("");
-  const [cadence, setCadence] = useState<"daily" | "once">("daily");
+  const [stakeAmount, setStakeAmount] = useCurrencyInput(proposal ? {raw: proposal.amount, region: proposal.currency === "INR" ? "in" : "global"} : undefined);
+  const due = proposal ? new Date(proposal.deadline) : null;
+  const [deadline, setDeadline] = useState(due ? localDate(due) : "");
+  const originalTime = due?.toTimeString().slice(0,8) ?? "23:59:59";
+  const [time,setTime] = useState(originalTime);
+  const [cadence, setCadence] = useState<"daily" | "once">(proposal?.cadence ?? "daily");
+  const scheduled = () => {
+    if (!deadline) return new Date(NaN);
+    if (due && cadence === "once") {
+      if (deadline === localDate(due) && time === originalTime) return due;
+      return new Date(deadline + "T" + time);
+    }
+    return new Date(deadline + "T23:59:59.999");
+  };
   const [dare, setDare] = useState("");
   const [photo, setPhoto] = useState<string>();
   const [processing, setProcessing] = useState(false);
@@ -154,14 +178,8 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
       return;
     }
 
-    let deadlineDate: Date;
-    if (!deadline.includes("T")) {
-      const [year, month, day] = deadline.split("-").map(Number);
-      deadlineDate = new Date(year, month - 1, day, 23, 59, 59, 999);
-    } else {
-      deadlineDate = new Date(deadline);
-    }
-    if (deadlineDate.getTime() <= Date.now()) {
+    const deadlineDate = scheduled();
+    if (!Number.isFinite(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
       showToast("Deadline must be in the future.", "error");
       return;
     }
@@ -229,7 +247,23 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
       return;
     }
 
+    if (proposal) {
+      const accepted = await confirmAction({
+        title: "Lock this stake?",
+        message: <span className="block break-words">
+          <span className="block max-h-24 overflow-auto">{statementWithCause}</span>
+          {oathType} · {cadence} · {deadlineDate.toLocaleString()} ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+          <br/>Review by {verificationMethod === "nominee" ? nomineeEmail : verificationMethod === "peer" ? opponentUsername : "squad quorum"}.
+          <br/>{formatRegionCurrency(totalStakeUsd)} at risk + {formatRegionCurrency(protocolFeeUsd)} non-refundable fee.
+          <br/>Wallet debit {formatRegionCurrency(totalChargedUsd)} ({formatCurrency(totalChargedUsd,"global")} USD).
+        </span>,
+        confirmLabel: "Pay " + formatRegionCurrency(totalChargedUsd) + " and create",
+        cancelLabel: "Keep editing",
+      });
+      if (!accepted) { setSubmitting(false); return; }
+    }
     const { error } = await createOath({
+      stakeLinkId: proposal?.id,
       oath_statement: statementWithCause,
       deadline: deadlineDate.toISOString(),
       oath_type: oathType,
@@ -267,6 +301,13 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
           <ol aria-label="Oath progress">{["Goal","Verification","Stakes"].map((name,i)=>
             <li key={name} aria-current={currentStep===i+1?"step":undefined} data-reached={i<currentStep}>{i+1}. {name}</li>)}</ol>
         </header>
+        {proposal && (
+          <aside className="mb-5 rounded-2xl bg-zinc-100 dark:bg-zinc-900 p-4 text-sm leading-relaxed">
+            <strong>Assistant draft · {proposal.currency} {proposal.amount} per person before fees</strong>
+            <p>Nothing locked yet. Review on OATH by {new Date(proposal.expires_at).toLocaleString()}. A human checks your proof.</p>
+            <p>Proposed deadline · {new Date(proposal.deadline).toLocaleString()} ({Intl.DateTimeFormat().resolvedOptions().timeZone})</p>
+          </aside>
+        )}
         {/* ---- STEP 1: THE OATH & MODE ---- */}
         {currentStep === 1 && (
           <div className="space-y-6 fade-in">
@@ -558,6 +599,11 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
 
                 />
               </div>
+              {proposal && cadence === "once" && (
+                <label className="block mt-3 text-sm">Local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                  <input aria-label="Deadline time" className="block w-full mt-2 text-base font-bold" type="time" step="1" value={time} onChange={e=>setTime(e.target.value)} />
+                </label>
+              )}
               {/* Quick deadline buttons */}
               <div className="flex flex-wrap items-center gap-2 mt-4">
                 {[
@@ -706,14 +752,8 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                     showToast("Set a deadline. An oath without a deadline is a wish.", "error");
                     return;
                   }
-                  let deadlineDate: Date;
-                  if (!deadline.includes("T")) {
-                    const [year, month, day] = deadline.split("-").map(Number);
-                    deadlineDate = new Date(year, month - 1, day, 23, 59, 59, 999);
-                  } else {
-                    deadlineDate = new Date(deadline);
-                  }
-                  if (deadlineDate.getTime() <= Date.now()) {
+                  const deadlineDate = scheduled();
+                  if (!Number.isFinite(deadlineDate.getTime()) || deadlineDate.getTime() <= Date.now()) {
                     showToast("Deadline must be in the future.", "error");
                     return;
                   }
@@ -743,7 +783,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                 Consequence Type
               </label>
               <div className="grid gap-2 sm:grid-cols-2">
-                {choices[oathType].map(key=>{
+                {choices[oathType].filter(key=>!proposal || key==="fiat").map(key=>{
                   const [label,sublabel,desc]=consequences[key]
                   const Icon={dare:Dice5,fiat:DollarSign,social_ransom:Phone,anti_charity:Flame,public_shame:AlertCircle,rematch:Repeat2,squad_duty:CalendarClock}[key]
                   return <TypeButton key={key} icon={<Icon/>} label={label} sublabel={sublabel}
@@ -931,7 +971,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                       <>
                         {" "}by{" "}
                         <span className="text-zinc-950 dark:text-zinc-50 font-extrabold">
-                          {new Date(deadline+"T12:00:00").toLocaleDateString("en-US", {
+                          {proposal ? scheduled().toLocaleString() : new Date(deadline+"T12:00:00").toLocaleDateString("en-US", {
                             month: "long",
                             day: "numeric",
                             year: "numeric",
@@ -1025,7 +1065,7 @@ export default function CreateOathView({ walletBalance, onOathCreated, penaltyBo
                       : isPenaltyBoxActive
                       ? "Locked in Penalty Box"
                       : isFinancial
-                      ? `Pay ${formatRegionCurrency(totalChargedUsd)} & Create Oath`
+                      ? proposal ? "Review payment" : `Pay ${formatRegionCurrency(totalChargedUsd)} & Create Oath`
                       : "Create Oath"}
                   </span>
                 </button>

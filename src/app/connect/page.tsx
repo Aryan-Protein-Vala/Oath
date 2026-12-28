@@ -77,7 +77,8 @@ export default async function ConnectPage({
               This assistant can see your goals, results and wallet balance,
               draft and create free oaths, invite players, cancel eligible free
               oaths, and submit, review or reconsider AI proof. Your assistant
-              can inspect your photos, links, PDFs and notes.
+              can inspect your photos, links, PDFs and notes. It can prepare an
+              editable stake proposal. Only you can confirm the charge on OATH.
             </p>
             <p>
               Judgments can change streaks, publish results for Public Shame or

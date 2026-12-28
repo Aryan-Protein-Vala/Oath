@@ -88,9 +88,9 @@ export function useRegion() {
 }
 
 // Keep the original input so switching back never compounds rounding.
-export function useCurrencyInput() {
+export function useCurrencyInput(initial?: {raw:string;region:Region}) {
   const { region } = useRegion();
-  const [draft, setDraft] = useState({ raw: "", region });
+  const [draft, setDraft] = useState(initial ?? { raw: "", region });
   const usd = convertToUSD(parseMoney(draft.raw), draft.region);
   const value = region === draft.region
     ? draft.raw

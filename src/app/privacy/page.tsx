@@ -84,7 +84,11 @@ export default function Policy() {
           <p>
             OATH receives the details your assistant sends to these tools and
             stores the resulting oaths, proof and decisions with your account.
-            Drafts expire after 30 minutes. Scheduled cleanup removes expired
+            Your assistant can save a proposed stake, currency, goal, schedule
+            and mode for up to 30 minutes. Only your linked account can open
+            the proposal. Confirmation on OATH consumes the link. Disconnecting
+            removes unused proposals. Scheduled cleanup deletes expired proposals.
+            Free drafts expire after 30 minutes. Scheduled cleanup removes expired
             unconfirmed drafts, practice sessions more than a day past their
             deadline and PDF attachments past the review deadline. OATH can
             compare image fingerprints from your own assistant submissions to

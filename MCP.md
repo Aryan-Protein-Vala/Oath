@@ -2,7 +2,13 @@
 
 The remote Streamable HTTP endpoint is **https://www.myoath.live/api/mcp**. Add it as a custom MCP server in ChatGPT or a remote connector in Claude, with OAuth and dynamic client registration. Sign into OATH, review permissions and allow the connection. Disconnect through Profile → Connected assistants. A custom server connection does not publish a directory listing.
 
-## Contract workflow in 1.1
+## Financial proposals in 1.2
+
+When a user explicitly requests a stake, use `get_financial_oath_link` with the goal, amount per participant as a decimal string, INR or USD, and an ISO deadline with an explicit offset. The default is one deadline and solo mode. Duo, squad and daily proof are optional. Show the returned review link and expiration. Never request payment credentials or represent the proposal as active.
+
+The link contains a random ID. The original linked account can edit the proposal for up to 30 minutes, until the deadline, or until disconnection. OATH collects human reviewers, displays the adjusted stake, 10% fee and total and requires a separate confirmation. A successful web checkout consumes the link atomically. The assistant cannot activate the proposal, judge a funded oath or initiate payment.
+
+## Free contract workflow
 
 For a practice run, ask the assistant to use only `manage_demo`. It provides a five-minute text challenge with submit, inspect, judge, status and reset operations. Each connection has one practice slot. Starting again replaces it. Practice never writes an oath, wallet entry, result or notification.
 
@@ -18,7 +24,7 @@ AI judgments are delegated decisions by the connected account, not independent m
 
 ## Deployment
 
-Apply Supabase migrations in order through `202612270001_contracts.sql` before releasing the server and web UI. Earlier clients remain supported. Verify the scheduled sweep for reminders and private data cleanup. Refresh host tool discovery and review the updated permissions before publishing 1.1. The local release does not change an existing directory submission. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and the server-only SUPABASE_SERVICE_ROLE_KEY. OATH_MCP_ORIGIN defaults to https://www.myoath.live. For another deployment set the exact public HTTPS origin without a trailing slash. OATH_MCP_REDIRECTS accepts extra comma-separated exact HTTPS callback URIs for trusted hosts. The default allowlist includes ChatGPT's stable callback and Claude's remote MCP callback. If ChatGPT displays a callback-ID-specific URI, explicitly allow that URI. Other MCP clients require a compatible OAuth public client and callback registration. No wildcard redirects.
+Apply Supabase migrations in order through `202612280001_stake_links.sql` before releasing the server and web UI. Earlier clients remain supported. Verify the scheduled sweep for reminders and private data cleanup. Refresh host tool discovery and review the updated permissions before publishing 1.2. The local release does not change an existing directory submission. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and the server-only SUPABASE_SERVICE_ROLE_KEY. OATH_MCP_ORIGIN defaults to https://www.myoath.live. For another deployment set the exact public HTTPS origin without a trailing slash. OATH_MCP_REDIRECTS accepts extra comma-separated exact HTTPS callback URIs for trusted hosts. The default allowlist includes ChatGPT's stable callback and Claude's remote MCP callback. If ChatGPT displays a callback-ID-specific URI, explicitly allow that URI. Other MCP clients require a compatible OAuth public client and callback registration. No wildcard redirects.
 
 Discovery uses /.well-known/oauth-protected-resource/api/mcp and /.well-known/oauth-authorization-server. Authorization codes expire in five minutes, access tokens in one hour and connections after 30 days. Refresh tokens rotate. Only hashes are stored. The client never receives a Supabase session.
 

@@ -1270,6 +1270,7 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
   const blobs = new Map();
   const client = {
     async rpc(name, { token_hash, audience, action, args }) {
+      if (name === "issue_stake_link") return { data:await scalar(null,"issue_stake_link($1,$2,$3)",[token_hash,audience,JSON.stringify(args)]) };
       assert.equal(name, "oath_mcp");
       try {
         return {
@@ -1347,7 +1348,7 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
     return data.result;
   };
   const tools = (await send("tools/list")).tools;
-  assert.equal(tools.length, 17);
+  assert.equal(tools.length, 18);
   const call = async (name, args = {}) => {
     const result = await send("tools/call", { name, arguments: args });
     assert.ok(!result.isError, result.content[0].text);
@@ -1369,6 +1370,48 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
       closes_at: new Date(Date.now() + 3600000).toISOString(),
     },
   };
+  const proposal={goal:"Run five kilometres",currency:"INR",amount:"500.00",deadline:terms.schedule.closes_at};
+  const link=await call("get_financial_oath_link",proposal);
+  const url=new URL(link.review_url);
+  assert.match(url.pathname,/^\/connect\/stake\/[a-f0-9-]{36}$/);
+  assert.equal(url.search,"");
+  const key=url.pathname.split("/").pop();
+  const read=who=>scalar(who,"read_stake_link($1)",[key]);
+  assert.equal(await read(ids.bob),null);
+  assert.equal((await read(ids.alice)).amount,proposal.amount);
+  assert.equal((await read(ids.alice)).goal,proposal.goal);
+  const checkout=(who,changes={})=>scalar(who,"create_from_stake_link($1,$2)",[key,JSON.stringify({
+    p_oath_statement:proposal.goal,p_oath_type:"solo",p_deadline:proposal.deadline,p_stake_amount:1,
+    p_consequence_type:"fiat",p_timezone:"UTC",p_nominee_email:"@bob_user",p_cadence:"once",
+    p_min_players:1,p_max_players:1,p_verification_method:"nominee",...changes
+  })]);
+  await assert.rejects(checkout(ids.bob),/expired/);
+  await assert.rejects(checkout(ids.alice,{p_verification_method:"ai"}),/human reviewer/);
+  assert.ok(await read(ids.alice));
+  await db.query("update wallets set balance=100 where user_id=$1",[ids.alice]);
+  const paid=await checkout(ids.alice);
+  for(const name of ["inspect_proof","get_upload_link","cancel_oath"]){
+    const out=await send("tools/call",{name,arguments:{oath_id:paid,confirmed:true}});
+    assert.ok(out.isError);
+  }
+  await assert.rejects(checkout(ids.alice),/expired/);
+  assert.equal(await read(ids.alice),null);
+  assert.equal(Number((await db.query("select balance from wallets where user_id=$1",[ids.alice])).rows[0].balance),98.90);
+  for(const amount of ["-10","0","0.001","1e3","99999999"]){
+    const bad=await send("tools/call",{name:"get_financial_oath_link",arguments:{...proposal,amount}});
+    assert.ok(bad.isError);
+  }
+  for(const mode of ["duo","squad"]){
+    const group=await call("get_financial_oath_link",{...proposal,mode,currency:"USD",amount:"7.25"});
+    const id=new URL(group.review_url).pathname.split("/").pop();
+    const saved=await scalar(ids.alice,"read_stake_link($1)",[id]);
+    assert.equal(saved.mode,mode);
+    assert.equal(saved.currency,"USD");
+    await db.query("update oath_internal.stake_links set expires_at=now()-interval '1 minute' where id=$1",[id]);
+    assert.equal(await scalar(ids.alice,"read_stake_link($1)",[id]),null);
+    await scalar(null,"oath_reminders()");
+    assert.equal((await db.query("select id from oath_internal.stake_links where id=$1",[id])).rows.length,0);
+  }
   const { draft_id } = await call("draft_oath", terms);
   const { oath_id, oath_url } = await call("confirm_oath", {
     draft_id,
