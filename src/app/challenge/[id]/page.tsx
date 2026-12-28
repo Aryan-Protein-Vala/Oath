@@ -102,8 +102,8 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
 
     const isFinancial = (oath.stake_amount || 0) > 0;
     const stake = oath.stake_amount || 0;
-    const fee = isFinancial ? calculateHouseCut(stake) : 0;
-    const total = isFinancial ? Math.round((stake + fee) * 100) / 100 : 0;
+    const fee = isFinancial ? (oath.stake_fee ?? calculateHouseCut(stake)) : 0;
+    const total = isFinancial ? Number((stake + fee).toFixed(10)) : 0;
 
     if (isFinancial) {
       const confirmed = await confirmAction({
@@ -234,7 +234,7 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
                 <div>
                   <span className="text-xs text-zinc-500 font-bold block">Upfront Platform Fee</span>
                   <span className="text-lg font-extrabold text-zinc-600 dark:text-zinc-400">
-                    +{formatCurrency(calculateHouseCut(oath.stake_amount), region)} (10%)
+                    +{formatCurrency(oath.stake_fee ?? calculateHouseCut(oath.stake_amount), region)} (10%)
                   </span>
                 </div>
               </div>
@@ -325,7 +325,7 @@ export default function ChallengeAcceptPage({ params }: { params: Promise<{ id: 
                           <Loader2 className="w-4 h-4 animate-spin" /> Accepting challenge...
                         </span>
                       ) : oath.stake_amount > 0 ? (
-                        `Lock ${formatCurrency(stakeWithFee(oath.stake_amount), region)} & Accept Challenge`
+                        `Lock ${formatCurrency(stakeWithFee(oath.stake_amount, oath.stake_fee), region)} & Accept Challenge`
                       ) : (
                         "Accept Challenge"
                       )}

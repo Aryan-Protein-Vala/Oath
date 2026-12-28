@@ -1360,8 +1360,7 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
   const terms = {
     goal: "Show a square",
     mode: "solo",
-    consequence: "anti_charity",
-    cause: "Test cause",
+    consequence: "private",
     timezone: "UTC",
     criteria: ["A blue square"],
     schedule: {
@@ -1372,6 +1371,8 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
   };
   const proposal={goal:"Run five kilometres",currency:"INR",amount:"500.00",deadline:terms.schedule.closes_at};
   const link=await call("get_financial_oath_link",proposal);
+  assert.deepEqual([link.stake_per_person,link.fee_per_person,link.total_per_person],["500.00","50.00","550.00"]);
+  assert.ok((await call("get_consequences")).choices.solo.includes("private"));
   const url=new URL(link.review_url);
   assert.match(url.pathname,/^\/connect\/stake\/[a-f0-9-]{36}$/);
   assert.equal(url.search,"");
@@ -1389,14 +1390,19 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
   await assert.rejects(checkout(ids.alice,{p_verification_method:"ai"}),/human reviewer/);
   assert.ok(await read(ids.alice));
   await db.query("update wallets set balance=100 where user_id=$1",[ids.alice]);
-  const paid=await checkout(ids.alice);
+  await assert.rejects(checkout(ids.alice,{p_stake_currency:"INR",p_stake_fx:91,p_stake_amount:500}));
+  const paid=await checkout(ids.alice,{p_stake_currency:"INR",p_stake_fx:90,p_stake_amount:500});
+  const ledger=await db.query("select type,round(amount*90,2) as inr from transactions where oath_id=$1 order by type::text",[paid]);
+  assert.deepEqual(ledger.rows.map(t=>[t.type,Number(t.inr)]),[["escrow_lock",500],["house_cut",50]]);
   for(const name of ["inspect_proof","get_upload_link","cancel_oath"]){
     const out=await send("tools/call",{name,arguments:{oath_id:paid,confirmed:true}});
     assert.ok(out.isError);
   }
   await assert.rejects(checkout(ids.alice),/expired/);
   assert.equal(await read(ids.alice),null);
-  assert.equal(Number((await db.query("select balance from wallets where user_id=$1",[ids.alice])).rows[0].balance),98.90);
+  assert.equal(Number((await db.query("select round(balance*90,2) as inr from wallets where user_id=$1",[ids.alice])).rows[0].inr),8450);
+  await db.query("select oath_internal.finish($1,$2,'completed','QA complete')",[paid,ids.alice]);
+  assert.equal(Number((await db.query("select round(balance*90,2) as inr from wallets where user_id=$1",[ids.alice])).rows[0].inr),8950);
   for(const amount of ["-10","0","0.001","1e3","99999999"]){
     const bad=await send("tools/call",{name:"get_financial_oath_link",arguments:{...proposal,amount}});
     assert.ok(bad.isError);
@@ -1463,4 +1469,39 @@ test("Streamable HTTP MCP contract, real JPEG and PDF round trip against local m
       await call("get_wallet", { currency: "INR" })
     ).display.INR.available.includes("₹"),
   );
+});
+
+test("INR partners fund the same native amount and one fee each; refunds keep only fees", async () => {
+  await db.query("update wallets set balance=100 where user_id in ($1,$2)", [ids.alice,ids.bob]);
+  await db.query("update profiles set penalty_box_until=null where id in ($1,$2)", [ids.alice,ids.bob]);
+  for (const mode of ["duo","lobby"]) {
+    const duo = mode === "duo";
+    const oid = await scalar(ids.alice, `create_oath_with_stake('Read ten pages',now()+interval '1 day',
+      $1,$2,'fiat',500,p_min_players:=2,p_max_players:=2,p_opponent_id:=$3,
+      p_stake_currency:='INR',p_stake_fx:=90)`, [mode,duo?"peer":"quorum",duo?ids.bob:null]);
+    const join = () => duo
+      ? scalar(ids.bob,"accept_duo_challenge($1)",[oid])
+      : scalar(ids.bob,"join_squad($1,5.5555555556)",[oid]);
+    await join();
+    const tx = await db.query("select wallet_id,round(sum(amount)*90,2) as debit,count(*)::int as n from transactions where oath_id=$1 group by wallet_id",[oid]);
+    assert.equal(tx.rows.length,2);
+    for (const row of tx.rows) {
+      assert.equal(row.n,2);
+      assert.equal(Number(row.debit),550);
+    }
+    await db.query("select oath_internal.finish($1,null,'refund','QA refund')",[oid]);
+    const refunds = await db.query("select round(amount*90,2) as amount from transactions where oath_id=$1 and type='escrow_release'",[oid]);
+    assert.deepEqual(refunds.rows.map(r=>Number(r.amount)),[500,500]);
+  }
+});
+
+test("A private solo loss has no public result, charge or external consequence", async () => {
+  const make = (amount) => scalar(ids.alice,`create_oath_with_stake('Read a page',now()+interval '1 day',
+    'solo','nominee','private',$1,p_nominee_email:='@bob_user')`,[amount]);
+  await assert.rejects(make(5));
+  const oid=await make(0);
+  await db.query("select oath_internal.finish($1,$2,'failed','Private miss')",[oid,ids.alice]);
+  for (const table of ["wall_entries","transactions"]) {
+    assert.equal(await scalar(null,`count(*)::int from ${table} where oath_id=$1`,[oid]),0);
+  }
 });

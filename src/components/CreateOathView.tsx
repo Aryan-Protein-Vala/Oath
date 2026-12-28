@@ -5,6 +5,7 @@ import { PhotoField } from "./SocialRansom";
 import { useState, useEffect, useRef } from "react";
 import { createOath, searchUsersByUsername, USERNAME_SEARCH_LIMIT, isMockMode } from "@/lib/data-hooks";
 import {
+  Lock,
   Zap,
   User,
   Users,
@@ -25,7 +26,7 @@ import {
   Check
 } from "lucide-react";
 import type { OathType, VerificationMethod } from "@/lib/types";
-import { calculateHouseCut, stakeWithFee, formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/utils";
+import { formatCurrency, parseMoney } from "@/lib/utils";
 import { useCurrencyInput, useRegion } from "@/lib/region-context";
 import { useAuth } from "@/lib/auth-context";
 import {choices,consequences} from "@/lib/consequences";
@@ -72,7 +73,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
   const [verificationMethod, setVerificationMethod] = useState<VerificationMethod>(proposal?.mode === "duo" ? "peer" : proposal?.mode === "squad" ? "quorum" : "nominee");
   const [groupMode, setGroupMode] = useState<"weakest_link" | "survival">("survival");
   const [maxPlayers, setMaxPlayers] = useState<number>(4);
-  const [stakeAmount, setStakeAmount] = useCurrencyInput(proposal ? {raw: proposal.amount, region: proposal.currency === "INR" ? "in" : "global"} : undefined);
+  const [stakeAmount, setStakeAmount, quote] = useCurrencyInput(proposal ? {raw: proposal.amount, region: proposal.currency === "INR" ? "in" : "global"} : undefined);
   const due = proposal ? new Date(proposal.deadline) : null;
   const [deadline, setDeadline] = useState(due ? localDate(due) : "");
   const originalTime = due?.toTimeString().slice(0,8) ?? "23:59:59";
@@ -103,11 +104,11 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
   const isFinancial = consequenceType === "fiat";
 
   const stakeNum = parseMoney(stakeAmount);
-  const stakeUsd = convertToUSD(stakeNum, region);
+  const stakeUsd = quote.stakeUsd;
   const multiplier = 1;
   const totalStakeUsd = isFinancial ? stakeUsd * multiplier : 0;
-  const protocolFeeUsd = isFinancial ? calculateHouseCut(totalStakeUsd) : 0;
-  const totalChargedUsd = stakeWithFee(totalStakeUsd);
+  const protocolFeeUsd = isFinancial ? quote.feeUsd : 0;
+  const totalChargedUsd = isFinancial ? quote.totalUsd : 0;
   const isOverBudget = isFinancial && totalChargedUsd > walletBalance;
 
   const [submitting, setSubmitting] = useState(false);
@@ -268,7 +269,8 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
       oath_type: oathType,
       verification_method: verificationMethod,
       consequence_type: consequenceType,
-      stake_amount: isFinancial ? stakeUsd : 0,
+      stake_amount: isFinancial ? quote.amount : 0,
+      stake_region: isFinancial && quote.currency === "INR" ? "in" : "global",
       nominee_email: verificationMethod==="nominee"?nomineeEmail:undefined,
       dare_text: consequenceType==="dare" ? dare.trim() : undefined,
       social_ransom_photo: consequenceType==="social_ransom" ? photo : undefined,
@@ -784,7 +786,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
               <div className="grid gap-2 sm:grid-cols-2">
                 {choices[oathType].filter(key=>!proposal || key==="fiat").map(key=>{
                   const [label,sublabel,desc]=consequences[key]
-                  const Icon={dare:Dice5,fiat:DollarSign,social_ransom:Phone,anti_charity:Flame,public_shame:AlertCircle,rematch:Repeat2,squad_duty:CalendarClock}[key]
+                  const Icon={private:Lock,dare:Dice5,fiat:DollarSign,social_ransom:Phone,anti_charity:Flame,public_shame:AlertCircle,rematch:Repeat2,squad_duty:CalendarClock}[key]
                   return <TypeButton key={key} icon={<Icon/>} label={label} sublabel={sublabel}
                     isActive={consequenceType===key} onClick={()=>setConsequenceType(key)}
                     onInfo={()=>setInfoModal({title:label,desc})}/>
@@ -889,8 +891,7 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
 
                   />
                 </div>
-                {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals worth at least one US cent.</p>}
-                {stakeUsd > 0 && convertToLocal(stakeUsd, region) !== stakeNum && <p className="text-xs mt-2">Stake adjusted to {formatCurrency(stakeUsd, region)} because balances settle in USD cents.</p>}
+                {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
                 <div className="flex items-center justify-between mt-2">
                   <span
                     className={`text-xs font-bold ${
@@ -998,6 +999,8 @@ export default function CreateOathView({ proposal, walletBalance, onOathCreated,
                       </>
                     ) : consequenceType === "dare" ? (
                       <span className="break-words"> or I agree to this dare: {dare.trim() || "…"}</span>
+                    ) : consequenceType === "private" ? (
+                      <> or I take a private loss. No money or public post.</>
                     ) : consequenceType === "public_shame" ? (
                       <>
                         {" "}or my excuse goes on the Wall of Shame.

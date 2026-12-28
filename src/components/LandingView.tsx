@@ -57,6 +57,7 @@ const examples = [
 ] as const;
 type Penalty = keyof typeof consequences;
 const endings: Record<Penalty, string> = {
+  private: "A miss on your record. No money lost. The group chat remains blissfully uninformed.",
   fiat: "Your $10 stake is gone. The $1 fee stays gone. An expensive way to do nothing.",
   public_shame:
     "Your result goes on the Wall of Shame. Your excuse may join it. Finally, a published author.",

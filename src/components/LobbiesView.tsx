@@ -350,7 +350,7 @@ function SquadDetail({
     }
     const isLobby = squad.oath_type === "lobby";
     const stake = squad.stake_amount;
-    const fee = isLobby ? calculateHouseCut(stake) : 0;
+    const fee = isLobby ? (squad.stake_fee ?? calculateHouseCut(stake)) : 0;
     const totalDeduction = stake + fee;
 
     const message = `Join this lobby challenge? Base buy-in stake is ${utilsFormatCurrency(stake, region)} + 10% platform protocol fee (${utilsFormatCurrency(fee, region)}) = Total ${utilsFormatCurrency(totalDeduction, region)} charged from your wallet. Your ${utilsFormatCurrency(stake, region)} stake is locked in escrow until deadline verification.`;
@@ -511,7 +511,7 @@ function SquadDetail({
               className="w-full flex items-center justify-center gap-2 py-3.5 bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950 text-sm font-extrabold tracking-tight hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-              {loading ? "Joining..." : `Join Lobby (${utilsFormatCurrency(stakeWithFee(squad.stake_amount), region)})`}
+              {loading ? "Joining..." : `Join Lobby (${utilsFormatCurrency(stakeWithFee(squad.stake_amount, squad.stake_fee), region)})`}
             </button>
           )}
         </div>

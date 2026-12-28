@@ -88,8 +88,8 @@ function Room({ oath, onClose, onProofUpdated }: ChatRoomProps) {
   const handleAcceptDuo = async () => {
     const isFiat = (oath.stake_amount || 0) > 0;
     const stake = oath.stake_amount || 0;
-    const fee = isFiat ? calculateHouseCut(stake) : 0;
-    const total = isFiat ? Math.round((stake + fee) * 100) / 100 : 0;
+    const fee = isFiat ? (oath.stake_fee ?? calculateHouseCut(stake)) : 0;
+    const total = isFiat ? Number((stake + fee).toFixed(10)) : 0;
 
     const confirmed = await confirmAction({
       title: "Accept Duo Challenge?",

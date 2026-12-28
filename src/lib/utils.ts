@@ -28,15 +28,14 @@ export function parseMoney(input: string): number {
     : 0;
 }
 
-// The ledger stores USD cents. Convert once, then round to the nearest paisa.
+// Display only. Stake accounting preserves sub-cent USD values until presentation.
 export function convertToLocal(
   usdAmount: number,
   region: Region = "global",
 ): number {
-  const minor = cents(usdAmount);
   return region === "in"
-    ? Math.round((minor * rateUnits) / 100000) / 100
-    : minor / 100;
+    ? Math.round(usdAmount * rateUnits / 1000) / 100
+    : cents(usdAmount) / 100;
 }
 
 export function convertToUSD(
@@ -64,7 +63,23 @@ export function formatCurrency(
   return formats[region].format(convertToLocal(amount, region));
 }
 export const formatCurrencyPrecise = formatCurrency;
-export function stakeWithFee(stake: number) {
+// Mirrors create_oath_with_stake. Round the fee once in the entered currency.
+export function stakeQuote(amount: number, region: Region) {
+  const rate = region === "in" ? configuredRate : 1;
+  const fee = calculateHouseCut(amount);
+  const ledger = (value: number) => Number((value / rate).toFixed(10));
+  const stakeUsd = ledger(amount);
+  const feeUsd = ledger(fee);
+  return {
+    currency: region === "in" ? "INR" as const : "USD" as const,
+    amount, fee, rate, stakeUsd, feeUsd,
+    total: (cents(amount) + cents(fee)) / 100,
+    totalUsd: Number((stakeUsd + feeUsd).toFixed(10)),
+  };
+}
+
+export function stakeWithFee(stake: number, fee?: number | null) {
+  if (fee != null) return Number((stake + fee).toFixed(10));
   return (cents(stake) + cents(calculateHouseCut(stake))) / 100;
 }
 

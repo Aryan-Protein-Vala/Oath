@@ -2,7 +2,6 @@
 import { isFutureDeadline } from "@/lib/client-time";
 
 import {ArrowRight as VectorArrow} from "lucide-react";
-import { calculateHouseCut, stakeWithFee } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import {
   X,
@@ -17,7 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { createDuoChallenge, cancelDuoChallenge } from "@/lib/data-hooks";
-import { formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/utils";
+import { formatCurrency, parseMoney } from "@/lib/utils";
 import { showToast } from "./Toast";
 import { confirmAction } from "./ConfirmationModal";
 import type { Wallet } from "@/lib/types";
@@ -33,7 +32,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
   const [step, setStep] = useState<"setup" | "invite" | "done">("setup");
   const [statement, setStatement] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [stake, setStake] = useCurrencyInput();
+  const [stake, setStake, quote] = useCurrencyInput();
   const [opponentUsername, setOpponentUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [oathId, setOathId] = useState<string | null>(null);
@@ -50,9 +49,9 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
   }, [onClose]);
 
   const stakeNum = parseMoney(stake);
-  const stakeUsd = convertToUSD(stakeNum, region);
-  const feeUsd = calculateHouseCut(stakeUsd);
-  const totalUsd = stakeWithFee(stakeUsd);
+  const stakeUsd = quote.stakeUsd;
+  const feeUsd = quote.feeUsd;
+  const totalUsd = quote.totalUsd;
   const isOverBudget = totalUsd > wallet.balance;
   const inviteLink = oathId ? `${typeof window !== "undefined" ? window.location.origin : ""}/challenge/${oathId}` : "";
 
@@ -82,7 +81,8 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
       const { oath, error } = await createDuoChallenge({
         oath_statement: statement,
         deadline: deadlineDate.toISOString(),
-        stake_amount: stakeUsd,
+        stake_amount: quote.amount,
+      stake_region: quote.currency === "INR" ? "in" : "global",
         opponent_username: opponentUsername.trim() || undefined,
       });
 
@@ -212,8 +212,7 @@ export default function DuoChallengeModal({ wallet, onClose, onSuccess }: DuoCha
                     className="flex-1 min-w-0 text-2xl font-extrabold text-zinc-950 dark:text-zinc-100 bg-transparent stake-number outline-none border-none"
                   />
                 </div>
-                {stake && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals worth at least one US cent.</p>}
-                {stakeUsd > 0 && convertToLocal(stakeUsd, region) !== stakeNum && <p className="text-xs mt-2">Stake adjusted to {formatCurrency(stakeUsd, region)} because balances settle in USD cents.</p>}
+                {stake && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
                 {isOverBudget && (
                   <p className="text-xs text-red-500 font-bold mt-1">Over budget</p>
                 )}

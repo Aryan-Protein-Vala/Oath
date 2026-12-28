@@ -1,10 +1,9 @@
 import { usePenaltyBox, isFutureDeadline } from "@/lib/client-time";
-import { stakeWithFee, calculateHouseCut } from "@/lib/utils";
 import { useState } from "react";
 import { X, Users, DollarSign, Calendar, Target, Plus, Shield, AlertTriangle, Check } from "lucide-react";
 import { createOath } from "@/lib/data-hooks";
 import { showToast } from "./Toast";
-import { formatCurrency, convertToUSD, convertToLocal, parseMoney } from "@/lib/utils";
+import { formatCurrency, parseMoney } from "@/lib/utils";
 import { useCurrencyInput, useRegion } from "@/lib/region-context";
 
 interface CreateLobbyModalProps {
@@ -16,7 +15,7 @@ interface CreateLobbyModalProps {
 
 export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClose, onCreated }: CreateLobbyModalProps) {
   const [statement, setStatement] = useState("");
-  const [stakeAmount, setStakeAmount] = useCurrencyInput();
+  const [stakeAmount, setStakeAmount, quote] = useCurrencyInput();
   const [deadline, setDeadline] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [submitting, setSubmitting] = useState(false);
@@ -25,9 +24,9 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
   const isPenaltyBoxActive = usePenaltyBox(penaltyBoxUntil);
 
   const stakeNum = parseMoney(stakeAmount);
-  const stakeUsd = convertToUSD(stakeNum, region);
-  const feeUsd = calculateHouseCut(stakeUsd);
-  const totalChargedUsd = stakeWithFee(stakeUsd);
+  const stakeUsd = quote.stakeUsd;
+  const feeUsd = quote.feeUsd;
+  const totalChargedUsd = quote.totalUsd;
   const isOverBudget = totalChargedUsd > walletBalance;
 
   const handleSubmit = async () => {
@@ -70,7 +69,8 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
       oath_type: "lobby",
       verification_method: "peer",
       consequence_type: "fiat",
-      stake_amount: stakeUsd,
+      stake_amount: quote.amount,
+      stake_region: quote.currency === "INR" ? "in" : "global",
       min_players: 2,
       max_players: maxPlayers,
       group_mode: "survival",
@@ -146,8 +146,7 @@ export default function CreateLobbyModal({ walletBalance, penaltyBoxUntil, onClo
                   className="w-full bg-transparent text-base sm:text-sm font-bold py-2 pl-6 focus:outline-none"
                 />
               </div>
-                {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals worth at least one US cent.</p>}
-                {stakeUsd > 0 && convertToLocal(stakeUsd, region) !== stakeNum && <p className="text-xs mt-2">Stake adjusted to {formatCurrency(stakeUsd, region)} because balances settle in USD cents.</p>}
+                {stakeAmount && stakeUsd <= 0 && <p role="alert" className="text-xs mt-2">Enter a positive amount with up to two decimals.</p>}
             </div>
             <div>
               <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 mb-2 flex items-center gap-2">

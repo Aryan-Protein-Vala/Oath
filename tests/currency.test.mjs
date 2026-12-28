@@ -64,3 +64,15 @@ test("Wall results distinguish returned stakes from nonfinancial outcomes", asyn
   assert.equal(wallOutcome(5.56, false, "global"), "$5.56 returned");
   assert.equal(wallOutcome(5.56, true, "global"), "$5.56 forfeited");
 });
+
+test("Stake and fee settle in the entered currency, independently of display", async () => {
+  const { stakeQuote, formatCurrency, convertToLocal } = await currency(90);
+  for (const [amount, fee, total] of [[500,50,550],[31.50,3.15,34.65],[12.05,1.21,13.26],[0.90,0.09,0.99]]) {
+    const q = stakeQuote(amount,"in");
+    assert.equal(convertToLocal(q.stakeUsd,"in"), amount);
+    assert.equal(convertToLocal(q.feeUsd,"in"), fee);
+    assert.equal(convertToLocal(q.totalUsd,"in"), total);
+  }
+  assert.equal(formatCurrency(stakeQuote(500,"in").totalUsd,"in"),"₹550.00");
+  assert.equal(stakeQuote(7.25,"global").totalUsd,7.98);
+});

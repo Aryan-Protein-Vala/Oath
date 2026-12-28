@@ -23,6 +23,7 @@ export const draftSchema = {
     .describe("What does not count as evidence."),
   mode: z.enum(["solo", "duo", "squad"]),
   consequence: z.enum([
+    "private",
     "public_shame",
     "anti_charity",
     "social_ransom",

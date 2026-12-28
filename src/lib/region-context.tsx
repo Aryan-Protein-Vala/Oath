@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
-import { convertToUSD, convertToLocal, parseMoney, formatCurrency as utilsFormatCurrency } from "./utils";
+import { stakeQuote, convertToLocal, parseMoney, formatCurrency as utilsFormatCurrency } from "./utils";
 
 export type Region = "global" | "in";
 
@@ -91,9 +91,10 @@ export function useRegion() {
 export function useCurrencyInput(initial?: {raw:string;region:Region}) {
   const { region } = useRegion();
   const [draft, setDraft] = useState(initial ?? { raw: "", region });
-  const usd = convertToUSD(parseMoney(draft.raw), draft.region);
+  const quote = stakeQuote(parseMoney(draft.raw), draft.region);
+  const usd = quote.stakeUsd;
   const value = region === draft.region
     ? draft.raw
     : usd > 0 ? convertToLocal(usd, region).toFixed(2) : "";
-  return [value, (raw: string) => setDraft({ raw, region })] as const;
+  return [value, (raw: string) => setDraft({ raw, region }), quote] as const;
 }

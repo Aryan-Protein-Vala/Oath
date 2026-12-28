@@ -1,5 +1,10 @@
 import type { ConsequenceType, OathType } from "./types";
 export const consequences = {
+  private: [
+    "Private",
+    "Just your record",
+    "Miss it and your record takes the hit. No money, public wall or confession. Your verifier still sees your proof.",
+  ],
   fiat: [
     "Financial",
     "Stake money",
@@ -37,7 +42,7 @@ export const consequences = {
   ],
 } as const;
 export const choices: Record<OathType, (keyof typeof consequences)[]> = {
-  solo: ["fiat", "social_ransom", "anti_charity", "public_shame"],
+  solo: ["fiat", "private", "social_ransom", "anti_charity", "public_shame"],
   duo: ["fiat", "dare", "rematch", "public_shame"],
   squad: ["fiat", "dare", "squad_duty", "public_shame"],
   lobby: ["fiat"],

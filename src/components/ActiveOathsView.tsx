@@ -1199,7 +1199,7 @@ function OathDetailsModal({ oath, onClose }: { oath: Oath; onClose: () => void }
             <div>
               <span className="text-xs text-zinc-500 font-bold block">Oath Fee</span>
               <span className="text-sm font-extrabold text-zinc-900 dark:text-zinc-200">
-                {oath.stake_amount > 0 ? `${utilsFormatCurrency(calculateHouseCut(oath.stake_amount), region)} (10%)` : "No Fee"}
+                {oath.stake_amount > 0 ? `${utilsFormatCurrency(oath.stake_fee ?? calculateHouseCut(oath.stake_amount), region)} (10%)` : "No Fee"}
               </span>
             </div>
           </div>
@@ -1772,8 +1772,8 @@ function ConsentModal({
   const [loading, setLoading] = useState(false);
   const isFiat = (oath.stake_amount || 0) > 0;
   const stake = oath.stake_amount || 0;
-  const fee = isFiat ? calculateHouseCut(stake) : 0;
-  const total = isFiat ? Math.round((stake + fee) * 100) / 100 : 0;
+  const fee = isFiat ? (oath.stake_fee ?? calculateHouseCut(stake)) : 0;
+  const total = isFiat ? Number((stake + fee).toFixed(10)) : 0;
 
   const handleConfirm = async () => {
     setLoading(true);

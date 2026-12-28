@@ -3,7 +3,7 @@
 // ============================================================
 "use client";
 
-import { calculateHouseCut, stakeWithFee } from "@/lib/utils";
+import { stakeQuote, calculateHouseCut, stakeWithFee } from "@/lib/utils";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Oath, WallEntry, Transaction, Proof, Wallet, OathType, OathStatus, VerificationMethod, ConsequenceType, ProofType, GroupMode, ProofStatus, Message } from "@/lib/types";
@@ -643,6 +643,7 @@ export async function createOath(data: {
   verification_method: VerificationMethod;
   consequence_type: ConsequenceType;
   stake_amount: number;
+  stake_region?: "in" | "global";
   dare_text?: string;
   social_ransom_photo?: string;
   social_ransom_phone?: string;
@@ -656,8 +657,8 @@ export async function createOath(data: {
   opponent_ids?: string[]; // Multiple invites for squad
   cadence?: "daily" | "once";
 }): Promise<{ oath?: Oath; error: string | null }> {
-  const validStake = validateNonNegativeAmount(data.stake_amount);
-  if (validStake === null) {
+  const amount = validateNonNegativeAmount(data.stake_amount);
+  if (amount === null || amount !== data.stake_amount) {
     return { error: "Stake amount must be a non-negative number." };
   }
   if (!data.oath_statement.trim() || data.oath_statement.trim().length > 500) {
@@ -667,6 +668,8 @@ export async function createOath(data: {
   if (!Number.isFinite(deadlineMs) || deadlineMs <= Date.now()) {
     return { error: "Deadline must be a valid future date." };
   }
+  const quote = stakeQuote(amount, data.stake_region ?? "global");
+  const validStake = quote.stakeUsd;
   if (data.consequence_type === "fiat" && validStake <= 0) {
     return { error: "This oath requires a positive stake." };
   }
@@ -679,8 +682,8 @@ export async function createOath(data: {
     }
     const currentWallet = getInitialMockWallet();
     const totalStake = isFinancial ? validStake : 0;
-    const protocolFee = isFinancial ? calculateHouseCut(totalStake) : 0;
-    const totalDeduction = stakeWithFee(totalStake);
+    const protocolFee = isFinancial ? quote.feeUsd : 0;
+    const totalDeduction = isFinancial ? quote.totalUsd : 0;
     if (isFinancial && currentWallet.balance < totalDeduction) {
       return { error: `Insufficient funds. Deposit more or lower the stake (${totalDeduction} required: ${totalStake} stake + 10% platform fee).` };
     }
@@ -706,6 +709,7 @@ export async function createOath(data: {
       verification_method: data.verification_method,
       consequence_type: data.consequence_type,
       stake_amount: isFinancial ? validStake : 0,
+      stake_fee: protocolFee,
       dare_text: data.dare_text,
       social_ransom_photo: data.social_ransom_photo,
       social_ransom_phone: data.social_ransom_phone,
@@ -812,7 +816,9 @@ export async function createOath(data: {
     p_oath_type: data.oath_type,
     p_verification_method: data.verification_method,
     p_consequence_type: data.consequence_type,
-    p_stake_amount: isFinancial ? validStake : 0,
+    p_stake_amount: isFinancial ? amount : 0,
+    p_stake_currency: quote.currency,
+    p_stake_fx: quote.rate,
     p_dare: data.dare_text ?? null,
     p_social_photo: data.social_ransom_photo ?? null,
     p_social_phone: data.social_ransom_phone ?? null,
@@ -1022,8 +1028,8 @@ export async function joinSquad(oathId: string, stakeAmount: number) {
 
     if ((target.oath_type === "lobby" || target.oath_type === "squad") && target.stake_amount > 0) {
       const currentWallet = getInitialMockWallet();
-      const fee = calculateHouseCut(target.stake_amount);
-      const totalRequired = stakeWithFee(target.stake_amount);
+      const fee = target.stake_fee ?? calculateHouseCut(target.stake_amount);
+      const totalRequired = stakeWithFee(target.stake_amount, target.stake_fee);
       if (currentWallet.balance < totalRequired) {
         return { error: `Insufficient funds. You need $${totalRequired} ($${target.stake_amount} stake + 10% platform fee) to join this ${target.oath_type}.` };
       }
@@ -1387,56 +1393,18 @@ export async function createDuoChallenge(data: {
   oath_statement: string;
   deadline: string;
   stake_amount: number;
+  stake_region?: "in" | "global";
   opponent_email?: string;
   opponent_username?: string;
   group_mode?: "weakest_link" | "survival";
 }): Promise<{ oath?: Oath; error: string | null }> {
+  const quote = stakeQuote(data.stake_amount, data.stake_region ?? "global");
   if (isMockMode()) {
-    const currentWallet = getInitialMockWallet();
-    if (currentWallet.balance < data.stake_amount) {
-      return { error: "Your available balance is too low for this challenge." };
-    }
-
-    const newOath: Oath = {
-      id: `duo-${Date.now()}`,
-      creator_id: ADMIN_MOCK_USER.id,
-      creator: { ...mockProfile, username: "DemoUser" },
-      oath_statement: data.oath_statement,
-      deadline: data.deadline,
-      oath_type: "duo",
-      verification_method: "peer",
-      consequence_type: "shared_oath",
-      stake_amount: data.stake_amount,
-      status: "pending",
-      min_players: 2,
-      max_players: 2,
-      opponent_id: data.opponent_username ? `user-${data.opponent_username}` : undefined,
-      opponent: data.opponent_username ? { ...mockProfile, username: data.opponent_username, display_name: data.opponent_username } : undefined,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    // Lock funds
-    const updatedWallet: Wallet = {
-      ...currentWallet,
-      balance: currentWallet.balance - data.stake_amount,
-      escrow_locked: currentWallet.escrow_locked + data.stake_amount,
-    };
-    setMockWallet(updatedWallet);
-
-    const newTx: Transaction = {
-      id: `tx-${Date.now()}`,
-      wallet_id: currentWallet.id,
-      oath_id: newOath.id,
-      type: "escrow_lock",
-      amount: data.stake_amount,
-      description: `Wager locked for Duo: ${data.oath_statement}`,
-      created_at: new Date().toISOString(),
-    };
-    setMockTransactions([newTx, ...getMockTransactions()]);
-    setMockOaths([newOath, ...getMockOaths()]);
-
-    return { oath: newOath, error: null };
+    return createOath({
+      ...data, oath_type: "duo", verification_method: "peer", consequence_type: "fiat",
+      min_players: 2, max_players: 2,
+      opponent_id: data.opponent_username ? "user-" + data.opponent_username : undefined,
+    });
   }
 
   const supabase = createClient();
@@ -1455,6 +1423,8 @@ export async function createDuoChallenge(data: {
     p_verification_method: "peer",
     p_consequence_type: "shared_oath",
     p_stake_amount: data.stake_amount,
+    p_stake_currency: quote.currency,
+    p_stake_fx: quote.rate,
     p_min_players: 2,
     p_max_players: 2,
     p_opponent_id: opponentId,
@@ -1500,7 +1470,7 @@ export async function acceptDuoChallenge(oathId: string) {
 
     const wallet = getInitialMockWallet();
     const stake = target.stake_amount ?? 0;
-    const totalRequired = stakeWithFee(stake);
+    const totalRequired = stakeWithFee(stake, target.stake_fee);
     if (wallet.balance < totalRequired) {
       return { error: `Insufficient balance. You need $${totalRequired} ($${stake} stake + 10% fee) to accept this challenge. Please deposit funds first.` };
     }

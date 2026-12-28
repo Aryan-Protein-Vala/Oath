@@ -9,7 +9,7 @@ const endpoint = "https://www.myoath.live/api/mcp";
 const hosts = {
   ChatGPT: {
     url: "https://chatgpt.com/plugins",
-    how: "In Plugins, select + and Add custom MCP server. Name it OATH and describe it as “Track goals and submit proof”. Paste the URL, choose OAuth and select Create as a plugin.",
+    how: "In Plugins, select + and Add custom MCP server. Name it OATH and describe it as “Track goals and submit proof”. Paste the URL, choose OAuth and select Create as a plugin. Missing tools? Open Plugins → Manage → OATH → Refresh tools, then start a new chat.",
   },
   Claude: {
     url: "https://claude.ai/plugins",
