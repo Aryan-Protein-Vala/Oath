@@ -204,6 +204,16 @@ export default function ContactPage() {
             />
             <input type="hidden" name="_captcha" value="false" />
             <input type="hidden" name="_template" value="table" />
+            {/* Honeypot: hidden from humans; FormSubmit silently drops submissions that fill it */}
+            <input
+              type="text"
+              name="_honey"
+              style={{ display: "none" }}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+            />
+            <input type="hidden" name="_blacklist" value="accsmarket" />
             <input type="hidden" name="topic" value={selectedTopic?.label || topic} />
 
             {/* Username & Email Grid */}
